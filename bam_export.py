@@ -60,9 +60,145 @@ COLUMNS = [
     ("control_type", "Control-Art"),
     ("evidence_type", "Nachweis"),
     ("iso27001", "ISO 27001:2022"),
+    ("iso27001_coverage", "ISO-Abdeckung"),
     ("cross_refs", "Querverweise"),
+    ("fristen", "Fristen"),
     ("bam_uri", "Referenz"),
 ]
+
+# Spalten des Fristenblatts (ab 2.1). Die Reihenfolge folgt der Frage,
+# die ein Pruefer stellt: welche Frist, woraus, ab wann, wie lange,
+# an wen, und wo steht das.
+DEADLINE_COLUMNS = [
+    ("deadline_id", "Frist-ID"),
+    ("regulation", "Regulierung"),
+    ("title", "Frist"),
+    ("type", "Typ"),
+    ("start", "Startpunkt"),
+    ("dauer", "Dauer"),
+    ("obergrenze", "Zweite Uhr"),
+    ("kette", "Meldekette"),
+    ("stufe", "Stufe"),
+    ("recipient", "Adressat"),
+    ("obligation", "Zu liefern"),
+    ("applies_to", "Bemisst"),
+    ("fundstelle", "Fundstelle"),
+    ("hinweis", "Hinweis"),
+    ("deadline_uri", "Referenz"),
+]
+
+TYPE_LABELS = {
+    "statutory": "Stichtag",
+    "recurring": "wiederkehrend",
+    "event_triggered": "ereignisgesteuert",
+    "derived": "selbst gesetzt",
+}
+
+UNIT_LABELS = {
+    "hours": ("Stunde", "Stunden"),
+    "days": ("Tag", "Tage"),
+    "weeks": ("Woche", "Wochen"),
+    "months": ("Monat", "Monate"),
+    "years": ("Jahr", "Jahre"),
+}
+
+
+def _dauer(off):
+    if not off:
+        return ""
+    ein, viele = UNIT_LABELS.get(off.get("unit"), (off.get("unit"), off.get("unit")))
+    v = off.get("value")
+    return f"{v} {ein if v == 1 else viele}"
+
+
+def build_deadline_rows(db, rows=None):
+    """Zeilen des Fristenblatts.
+
+    Mit `rows` werden nur die Fristen aufgefuehrt, die mindestens eine
+    der exportierten Anforderungen bemessen. Ein Arbeitspapier, das
+    nur Feststellungen enthaelt, soll nicht alle Fristen des Modells
+    mitschleppen.
+    """
+    block = db.get("deadlines") or {}
+    items = block.get("items") or []
+    if not items:
+        return []
+    events = block.get("events") or {}
+    chains = {c.get("chain_id"): c for c in block.get("chains") or []}
+    nur, regs = None, None
+    if rows is not None:
+        nur = {r.get("bam_id") for r in rows}
+        # Zusaetzlich die Regulierung pruefen. Die Cross-Objekte stehen
+        # in `applies_to` fast aller Meldeketten, weil ein Vorfall
+        # mehrere Ketten gleichzeitig startet. Ohne diese zweite
+        # Bedingung bekaeme ein Export ueber NIS-2 und DSGVO auch die
+        # DORA-Fristen, und das Arbeitspapier behauptete eine
+        # Betroffenheit, die nicht im Umfang steht.
+        regs = {r.get("regulation") for r in rows}
+
+    out = []
+    for d in items:
+        betroffen = d.get("applies_to") or []
+        if nur is not None and not (set(betroffen) & nur):
+            continue
+        if regs is not None and d.get("regulation") not in regs:
+            continue
+        t = d.get("trigger") or {}
+        iv = d.get("interval") or {}
+        if d.get("type") == "statutory":
+            start, dauer = "Stichtag", d.get("date", "")
+        elif d.get("type") == "recurring":
+            start = (events.get(iv.get("anchor")) or {}).get("label",
+                                                             iv.get("anchor", ""))
+            dauer = "alle " + _dauer({"value": iv.get("every"),
+                                      "unit": iv.get("unit")})
+        else:
+            start = (events.get(t.get("event")) or {}).get("label",
+                                                           t.get("event", ""))
+            dauer = _dauer(t.get("offset"))
+            if not dauer:
+                dauer = ("auf Ersuchen" if t.get("on_request")
+                         else t.get("qualifier") or "")
+        cap = t.get("cap") or {}
+        ober = ""
+        if cap:
+            ober = (_dauer(cap.get("offset")) + " ab "
+                    + (events.get(cap.get("event")) or {})
+                    .get("label", cap.get("event", "")))
+        kette = chains.get(d.get("chain_id")) or {}
+        hinweise = [x for x in (d.get("scope"), d.get("exemption"),
+                                (d.get("first_due") or {}).get("note")) if x]
+        if d.get("previous_date"):
+            hinweise.append(f"vorher {d['previous_date']}, geändert durch "
+                            f"{d.get('change_ref', '')}")
+        if t.get("extension"):
+            e = t["extension"]
+            hinweise.append(f"verlängerbar um {_dauer(e.get('offset'))} "
+                            f"({e.get('condition', '')})")
+        if d.get("alternative_to"):
+            hinweise.append(f"tritt an die Stelle von {d['alternative_to']}")
+        fund = " · ".join(x for x in (d.get("article"),
+                                      d.get("national_basis")) if x)
+        out.append({
+            "deadline_id": d.get("deadline_id", ""),
+            "regulation": d.get("regulation", ""),
+            "title": d.get("title", ""),
+            "type": TYPE_LABELS.get(d.get("type"), d.get("type", "")),
+            "start": start,
+            "dauer": dauer,
+            "obergrenze": ober,
+            "kette": kette.get("title", ""),
+            "stufe": (f"{d.get('position')} von {len(kette.get('steps') or [])}"
+                      if d.get("position") else ""),
+            "recipient": d.get("recipient") or "",
+            "obligation": d.get("obligation") or "",
+            "applies_to": ", ".join(betroffen),
+            "fundstelle": fund,
+            "hinweis": " | ".join(hinweise),
+            "deadline_uri": (f"{BASE_URL}/id/{d['deadline_id']}"
+                             if d.get("deadline_id") else ""),
+        })
+    return out
 
 
 def _fine(risk):
@@ -88,6 +224,13 @@ def build_rows(db, gaps, only_gaps=False):
     only_gaps: True liefert nur Objekte mit Feststellung (teil/nein).
     """
     gaps = gaps or {}
+    # Rueckrichtung Anforderung -> Fristen. Sie steht nicht in der
+    # Datenbank, sondern wird berechnet; zwei gepflegte Richtungen
+    # laufen auseinander.
+    fristen = {}
+    for d in (db.get("deadlines") or {}).get("items") or []:
+        for bid in d.get("applies_to") or []:
+            fristen.setdefault(bid, []).append(d["deadline_id"])
     rows = []
     for o in db.get("objects", []):
         bid = o.get("bam_id")
@@ -97,7 +240,12 @@ def build_rows(db, gaps, only_gaps=False):
         risk = o.get("risk") or {}
         ctrl = o.get("control") or {}
         evid = o.get("evidence") or {}
+        # Ab 2.0.5: die Control-Nummern stammen aus iso27001_2022_controls.
+        # Das Altfeld iso27001_mapping.controls ist nur halb auf die Fassung
+        # 2022 migriert und enthaelt teils noch die Zaehlung von 2013; es
+        # liefert hier nur noch die Abdeckungsangabe.
         iso = o.get("iso27001_mapping") or {}
+        iso_2022 = o.get("iso27001_2022_controls") or []
         cost = rem.get("cost_estimate") or {}
 
         answer = gaps.get(bid)
@@ -132,8 +280,10 @@ def build_rows(db, gaps, only_gaps=False):
             "control": ctrl.get("measure", ""),
             "control_type": ctrl.get("type", ""),
             "evidence_type": evid.get("type", ""),
-            "iso27001": ", ".join(iso.get("controls", []) or []),
+            "iso27001": ", ".join(iso_2022),
+            "iso27001_coverage": iso.get("coverage", ""),
             "cross_refs": ", ".join(o.get("cross_refs", []) or []),
+            "fristen": ", ".join(fristen.get(bid, [])),
             "bam_uri": f"{BASE_URL}/id/{bid}" if bid else "",
         })
     return rows
@@ -218,21 +368,23 @@ def to_csv(rows, delimiter=";"):
 
 # --------------------------------------------------------------- JSON
 
-def to_json(rows, meta, summary_rows, summary_total):
+def to_json(rows, meta, summary_rows, summary_total, deadlines=None):
     payload = {
         "meta": meta,
         "zusammenfassung": {"je_regulierung": summary_rows, "gesamt": summary_total},
         "positionen": rows,
     }
+    if deadlines:
+        payload["fristen"] = deadlines
     return json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
 
 
 # --------------------------------------------------------------- XLSX
 
-def to_xlsx(rows, meta, summary_rows, summary_total):
+def to_xlsx(rows, meta, summary_rows, summary_total, deadlines=None):
     """
-    Arbeitsmappe mit drei Blättern: Deckblatt, Zusammenfassung,
-    Gap-Analyse. Benoetigt openpyxl.
+    Arbeitsmappe mit vier Blättern: Deckblatt, Zusammenfassung,
+    Gap-Analyse und, ab 2.1, Fristen. Benoetigt openpyxl.
     """
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -320,6 +472,7 @@ def to_xlsx(rows, meta, summary_rows, summary_total):
               "risk_score": 11, "fine_max": 20, "remediation": 55, "effort": 14,
               "pt_min": 8, "pt_max": 8, "deadline": 18, "control": 45,
               "control_type": 16, "evidence_type": 28, "iso27001": 24,
+              "iso27001_coverage": 16,
               "cross_refs": 34, "bam_uri": 50}
     for i, (key, _) in enumerate(COLUMNS, start=1):
         ws.column_dimensions[get_column_letter(i)].width = widths.get(key, 18)
@@ -327,6 +480,33 @@ def to_xlsx(rows, meta, summary_rows, summary_total):
     ws.auto_filter.ref = (
         f"A1:{get_column_letter(len(COLUMNS))}{max(len(rows) + 1, 1)}"
     )
+
+    # --- Fristen (ab 2.1) ---
+    if deadlines:
+        ws = wb.create_sheet("Fristen")
+        for i, (_, label) in enumerate(DEADLINE_COLUMNS, start=1):
+            c = ws.cell(row=1, column=i, value=label)
+            c.font = H
+            c.fill = HEAD_FILL
+            c.border = BORDER
+            c.alignment = Alignment(vertical="top")
+        for ri, row in enumerate(deadlines, start=2):
+            for ci, (key, _) in enumerate(DEADLINE_COLUMNS, start=1):
+                c = ws.cell(row=ri, column=ci, value=row.get(key, ""))
+                c.font = B
+                c.alignment = Alignment(wrap_text=True, vertical="top")
+        dw = {"deadline_id": 38, "regulation": 12, "title": 50, "type": 18,
+              "start": 42, "dauer": 16, "obergrenze": 34, "kette": 42,
+              "stufe": 10, "recipient": 38, "obligation": 32,
+              "applies_to": 40, "fundstelle": 34, "hinweis": 55,
+              "deadline_uri": 54}
+        for i, (key, _) in enumerate(DEADLINE_COLUMNS, start=1):
+            ws.column_dimensions[get_column_letter(i)].width = dw.get(key, 18)
+        ws.freeze_panes = "B2"
+        ws.auto_filter.ref = (
+            f"A1:{get_column_letter(len(DEADLINE_COLUMNS))}"
+            f"{max(len(deadlines) + 1, 1)}"
+        )
 
     out = io.BytesIO()
     wb.save(out)

@@ -13,7 +13,10 @@ abstract: >-
   Offenes Datenmodell fuer Multi-Framework-Compliance (NIS-2, DORA,
   CRA, EU AI Act, DSGVO, ISO/IEC 27001). Jedes Objekt traegt einen
   stabilen, zitierfaehigen Bezeichner (BAM-ID); die Zusagen dazu
-  stehen in docs/IDENTIFIERS.md.
+  stehen in docs/IDENTIFIERS.md. Fristen sind eigenstaendige Objekte
+  mit Ereigniskatalog und Meldeketten. Ab Version 3.0 beschreibt der
+  Kanon nur den Rechtsakt; der Stand einer Organisation steht in einer
+  getrennten Zustandsdatei.
 keywords:
   - Compliance
   - NIS-2
@@ -25,12 +28,14 @@ keywords:
   - Informationssicherheit
   - Audit
   - Regulatory Change Management
+  - Meldefristen
+  - Nachweisfuehrung
 license: CC-BY-SA-4.0
 license-url: "https://creativecommons.org/licenses/by-sa/4.0/"
 # Referenzimplementierung (bam_api_local.py, bam_dashboard.html) steht
 # gesondert unter AGPL-3.0-or-later, siehe LICENSE im Repository-Root.
-version: "2.0"
-date-released: "2026-09-08"
+version: "3.0"
+date-released: "2026-11-29"
 # identifiers:
 #   - type: doi
 #     value: https://doi.org/10.5281/zenodo.22668762

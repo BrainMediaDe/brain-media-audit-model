@@ -16,7 +16,10 @@ LABEL org.opencontainers.image.title="BAM Core" \
       org.opencontainers.image.url="https://bam.brain-media.de/"
 
 ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    BAM_DB=/app/bam_database.json \
+    BAM_STATE_DIR=/app/state \
+    BAM_EXPORT_DIR=/app/export
 
 WORKDIR /app
 
@@ -25,6 +28,13 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY bam_api_local.py bam_export.py bam_dashboard.html bam_database.json ./
+
+# Ab 3.0 gehoert der Zustandspruefer ins Abbild. BAM Infrastructure
+# ruft ihn im Container auf; ohne diese Zeilen kann eine Installation
+# ihre Zustandsdateien nicht pruefen, und eine Zustandsdatei, die
+# niemand prueft, ist eine Behauptung.
+COPY validate_state.py ./
+COPY schema/ ./schema/
 
 # Kein root im Container
 RUN useradd --system --no-create-home --uid 10001 bam \

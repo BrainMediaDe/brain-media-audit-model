@@ -34,10 +34,24 @@ und das SSRN-Paper (#5278869).
 
 | Datei | Inhalt |
 |---|---|
-| `bam_database.json` | Das BAM-Datenmodell: 59 BAM-Objekte (Requirement -> Evidence) fuer NIS-2, DORA, CRA, EU AI Act, DSGVO sowie Cross-Framework-Verknuepfungen, plus ISO 27001:2022 Control-Mapping (93 Controls) |
+| `bam_database.json` | **Der Kanon.** 59 BAM-Objekte (Requirement -> Evidence) fuer NIS-2, DORA, CRA, EU AI Act, DSGVO sowie Cross-Framework-Verknuepfungen, plus ISO 27001:2022 Control-Mapping (93 Controls) und 31 Fristen in 6 Meldeketten. Beschreibt den Rechtsakt, nicht den Stand einer Organisation |
 | `bam_dashboard.html` | Single-User-Cockpit zur Anzeige und Bearbeitung der BAM-Objekte |
 | `bam_api_local.py` | Minimale lokale REST-API (Flask) fuer das Dashboard |
-| `bam_rag.py` | RAG-Anbindung an ein lokales LLM (LM Studio) - "Fragen Sie BAM" |
+| `bam_export.py` | Export der Gap-Analyse als CSV, XLSX und JSON |
+| `build_single.py` | Erzeugt `bam-core.html`, die autarke Einzeldatei ohne Server |
+| `fonts/` | DM Sans und DM Mono (SIL OFL 1.1), eingebettet in die Einzeldatei |
+| `build_ids.py` | Erzeugt Compliance Trace, die aufloesbaren Seiten je BAM-ID |
+| `build_deadlines.py` | Erzeugt den Fristenblock `deadlines` aus geprueften Fundstellen |
+| `build_iso_index.py` | Erzeugt die ISO-Katalogverweise aus den Objekten |
+| `validate_db.py` | Prueft den Kanon gegen Schema und ID-Zusagen |
+| `validate_state.py` | Prueft eine Zustandsdatei gegen Schema und Kanon (ab 3.0) |
+| `build_canon_30.py` | Fuehrt den Kanon von 2.1 auf 3.0 und prueft ihn auf Zustandsfelder |
+| `schema/bam-database.schema.json` | JSON Schema des Kanons |
+| `schema/bam-state.schema.json` | JSON Schema der Zustandsdatei (ab 3.0) |
+| `examples/bam-state-beispiel.json` | Vollstaendiges, fiktives Beispiel einer Zustandsdatei |
+| `compose.yml` | Container starten, ohne zu klonen und ohne zu bauen |
+| `compose.dev.yml` | Container aus dem Quelltext bauen (Weiterentwicklung) |
+| `bam_rag.py` | RAG-Anbindung an ein lokales LLM (LM Studio) - "Fragen Sie BAM", mit Fristen im Kontext |
 | `requirements.txt` | Python-Abhaengigkeiten |
 | `deploy/setup_wsl.sh` | Ein-Befehl-Setup fuer WSL / Linux / macOS (lokal) |
 | `deploy/setup_debian13.sh` | Ein-Befehl-Setup fuer Debian 13 Server (systemd) |
@@ -45,8 +59,30 @@ und das SSRN-Paper (#5278869).
 | `deploy/nginx-bam-core.conf` | Nginx-Reverse-Proxy-Vorlage (inkl. TLS) |
 | `docs/DEPLOYMENT.md` | Vollstaendiger Deployment Guide (lokal, Debian 13, Docker) |
 | `docs/CONTRIBUTING.md` | Hinweise fuer Beitraege (fehlende Frameworks etc.) |
+| `docs/IDENTIFIERS.md` | Zusagen zur Stabilitaet der Bezeichner |
+| `docs/ENTSCHEIDUNGEN.md` | Welche Festlegungen gelten, warum, und was sie kosten |
 | `LICENSE` | AGPLv3 (Code) |
 | `LICENSE-DATA` | CC BY-SA 4.0 (Datenmodell `bam_database.json`) |
+
+---
+
+## Mit einem ISMS einsteigen
+
+Wer nach ISO 27001 zertifiziert ist oder ein ISMS aufbaut, faengt die
+Gap-Analyse nicht bei null an. Im Reiter **ISO 27001** stehen alle 93
+Controls des Annex A 2022 mit Titel, Abdeckungsgrad und der Zahl der
+zugeordneten BAM-Objekte. Ankreuzen, was bereits umgesetzt ist, dann
+belegt BAM die daran haengenden Prueffragen vor.
+
+Die Vorbelegung setzt **immer auf „teilweise erfuellt" und nie auf
+„erfuellt"**. Ein ISO-Control ist ein starkes Indiz, deckt eine
+regulatorische Anforderung aber selten vollstaendig ab; die Bewertung
+bleibt beim Anwender. Bereits beantwortete Prueffragen bleiben
+unberuehrt.
+
+Das ist der praktische Teil von **Collect Once. Comply Many.**: ein
+einmal umgesetztes Control zahlt auf mehrere Regulierungen gleichzeitig
+ein.
 
 ---
 
@@ -60,13 +96,112 @@ und das SSRN-Paper (#5278869).
 | EU AI Act | 8 | Art. 3-14, 26, 62, 74, plus AI-Omnibus-Fristobjekt |
 | DSGVO | 13 | Art. 5, 6, 13-14, 15-22, 24, 25, 28, 30, 32-39, 44-49 |
 | Cross-Framework | 7 | Mehrfachverknuepfungen (inkl. gemeinsames VVT/Asset/KI-Inventar) |
-| ISO 27001:2022 | 93 Controls | 74 % Coverage (69 vollstaendig, 24 teilweise) |
+| ISO 27001:2022 | 93 Controls | 74 % Coverage (69 vollstaendig, 24 teilweise), alle 93 mit mindestens einem Verweis |
+| Fristen | 31 | 6 Meldeketten, 22 Ereignisse, alle Fundstellen geprueft |
 
 **Nicht (oder noch nicht) in BAM Core enthalten:** ISO 42001, Cyber
 Solidarity Act (CSA), vollstaendige ISO-27001-Abdeckung (100 %).
 
 Contributions zur Erweiterung der Framework-Abdeckung sind
 willkommen - siehe [CONTRIBUTING.md](docs/CONTRIBUTING.md).
+
+---
+
+## Kanon und Zustand (ab 3.0)
+
+BAM Core fuehrt zwei Dateien, und die Trennung ist die wichtigste
+Festlegung des Modells.
+
+| | Kanon | Zustand |
+|---|---|---|
+| Datei | `bam_database.json` | eine je Organisation |
+| Inhalt | der Rechtsakt | der Stand einer Organisation |
+| Lizenz | CC BY-SA 4.0 | gehoert dem Betreiber |
+| Versioniert | ja, mit DOI | nein |
+| Bei einem Update | wird ersetzt | bleibt unberuehrt |
+
+Bis 2.1 trug jedes Objekt ein Feld `status`. **Alle 59 standen auf
+`ausstehend`.** Der Wert trug keine Information und war trotzdem ein
+Versprechen: Hier kannst du deinen Stand hinterlegen. Wer das tat,
+verlor ihn beim naechsten Modell-Update. Ab 3.0 gibt es das Feld nicht
+mehr.
+
+Die Zustandsdatei haelt fuenf Dinge: die Bewertung je `bam_id`, die
+Nachweisinstanzen, den Fristenzustand, die laufenden Vorfaelle und
+eine append-only Historie. Sie enthaelt keinen Text aus dem Kanon,
+sondern nur Bezeichner und die Kanonversion, gegen die bewertet wurde.
+Deshalb laesst sich nach einem Modell-Update sagen, welche Bewertungen
+betroffen sind, statt die Datei zu verwerfen.
+
+```bash
+python3 validate_state.py meine-organisation.json
+```
+
+Der Validator prueft die Form und nennt drei Dinge, die ein Schema
+nicht sieht: Eine Bewertung "erfuellt" ohne Nachweisverweis ist eine
+Selbstauskunft. Ein abgelaufener Nachweis ist eine Luecke, auch wenn
+die Bewertung noch steht. Und eine Meldung nach Fristablauf ist ein
+Befund; die Frist wird dafuer aus den Ereigniszeitpunkten des Vorfalls
+nachgerechnet, inklusive der zweiten Uhr bei DORA.
+
+**Nachweise werden referenziert, nicht gespeichert.** Ein
+Nachweisobjekt traegt URI und Pruefsumme; die Datei bleibt beim
+Betreiber. Die Anbindung ist generisch ueber WebDAV vorgesehen und
+funktioniert damit mit Nextcloud, ownCloud, Seafile und SharePoint
+gleichermassen. BAM wird ausdruecklich kein Dokumentenmanagement.
+
+Ein Nachweis belegt mehrere Anforderungen. Damit gilt "Collect Once.
+Comply Many." auch fuer den Nachweis: Ein Berechtigungsreview belegt
+gleichzeitig Pflichten aus NIS-2, DORA und ISO 27001.
+
+Warum der Zustand eine Datei ist und keine Datenbank, und was das
+kostet, steht in [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md).
+
+**Betrieb:** Wer eine fertige Umgebung will, statt das selbst
+einzurichten, nimmt
+[BAM Infrastructure](https://github.com/BrainMediaDe/bam-infrastructure):
+BAM Core, Zustandsspeicher und Nachweisablage in einer compose-Datei.
+
+---
+
+## Fristen
+
+Eine Meldefrist hat kein Datum. Sie hat einen Startpunkt und eine
+Dauer, und sie laeuft in Stunden. BAM Core bildet sie deshalb nicht als
+Termin ab, sondern als Ablauf.
+
+Vier Typen:
+
+| Typ | Beispiel |
+|---|---|
+| `event_triggered` | 24 h / 72 h / 1 Monat nach NIS-2 Art. 23 |
+| `statutory` | CRA-Meldepflichten seit 11.09.2026 |
+| `recurring` | TLPT mindestens alle drei Jahre, DORA Art. 26 Abs. 1 |
+| `derived` | Selbst gesetztes Zieldatum, im Kanon bewusst leer |
+
+Der Ereigniskatalog unter `deadlines.events` benennt die Startpunkte
+einmal zentral, `deadlines.chains` die Reihenfolge der Stufen. Eine
+Stufe, die an der eigenen vorherigen Meldung haengt, nennt das ueber
+`produces_event`; erst dadurch laesst sich eine Kette rechnen.
+
+**Zwei Uhren gleichzeitig.** Die DORA-Erstmeldung ist spaetestens vier
+Stunden nach der Einstufung als schwerwiegend faellig und zugleich
+spaetestens 24 Stunden nach Kenntnis des Vorfalls. Das Feld
+`trigger.cap` bildet die zweite Uhr ab; maßgeblich ist, welche zuerst
+ablaeuft.
+
+**Was hier nicht steht:** Restlaufzeiten, Zieldaten, Verantwortliche
+und Erledigungsstatus. Das beschreibt eine Organisation, nicht den
+Rechtsakt, und steht deshalb in der Zustandsdatei, siehe oben.
+
+Im Dashboard steht unter **Fristen** die Meldeuhr: Zeitpunkt der
+Ereignisse eintragen, Kette mit absoluten Zeitpunkten und Restlaufzeit
+ablesen. Die Rechnung laeuft im Browser, in der Einzeldatei ohne jede
+Netzanfrage.
+
+| Endpunkt | Zweck |
+|---|---|
+| `GET /api/v2/deadlines` | Fristen, Ereignisse, Ketten, plus `by_bam_id` als Rueckrichtung |
 
 ---
 
@@ -148,12 +283,12 @@ curl -X POST http://localhost:5000/api/v2/export/gap \
 ```
 
 Die Endpunkte sind **zustandslos**: Der Bewertungsstand wird im Request
-uebergeben und nicht gespeichert. BAM Core 2.0.x haelt den Zustand im
-Browser (localStorage); eine serverseitige Persistenz kommt erst mit
-dem Instanz-Layer in 2.2. `POST` bedeutet hier "Daten mitgeben", nicht
-"Daten anlegen".
+uebergeben und nicht gespeichert. Das Dashboard haelt den Zustand im
+Browser (localStorage) und exportiert ihn als Zustandsdatei; die
+schreibende API dafuer steht noch nicht. `POST` bedeutet hier
+"Daten mitgeben", nicht "Daten anlegen".
 
-Das Arbeitspapier umfasst 21 Spalten, darunter Anforderung mit
+Das Arbeitspapier umfasst 23 Spalten, darunter Anforderung mit
 Fundstelle, Prueffrage, Bewertung, Feststellung, Massnahme mit
 Aufwandsschaetzung, Control, Nachweisart und ISO-27001-Zuordnung. Jede
 Zeile traegt ihre BAM-ID und deren dauerhafte Adresse, sodass eine
@@ -182,18 +317,81 @@ PDF-Bibliothek benoetigt.
 
 ---
 
-## Mit Docker starten (ab 2.0.4)
+## BAM Core benutzen
+
+Es gibt drei Wege. Sie lesen dasselbe `bam_database.json` und erzeugen
+dieselben 22 Exportspalten; der Bewertungsstand ist zwischen ihnen
+austauschbar.
+
+| Weg | Fuer wen | Aufwand |
+|---|---|---|
+| **Einzeldatei** `bam-core.html` | alle, auch ohne Installationsrechte | Doppelklick |
+| **Container** | IT-Abteilungen, mehrere Nutzer an einem Server | ein Befehl |
+| **API und Daten-URLs** | wer BAM einbaut | Entwicklerarbeit |
+
+### Einzeldatei, ohne alles
+
+`bam-core.html` vom
+[aktuellen Release](https://github.com/BrainMediaDe/brain-media-audit-model/releases/latest)
+herunterladen und doppelklicken. Fertig.
+
+Kein Server, keine Installation, keine Administratorrechte, keine
+Netzanfrage. Das Datenmodell, die Schriften und die gesamte Logik
+stecken in der Datei, rund 430 kB. Sie funktioniert auf einem
+verwalteten Firmenrechner, auf dem sich nichts installieren laesst,
+und in einem Netz ohne Internetzugang.
+
+- **Betroffenheits-Check.** Beim ersten Oeffnen acht Fragen, daraus ein
+  Vorschlag fuer den Umfang. Wer nicht unter DORA faellt, sieht die
+  neun DORA-Objekte nicht. Fragen und Bewertung stammen aus dem
+  [Compliance-Stresstest](https://brain-media.de/compliance_stresstest.html),
+  damit beide Werkzeuge dasselbe sagen. Ueberspringen geht auch.
+- **Zustandsdatei.** Der Bewertungsstand laesst sich als `.bam.json`
+  sichern und wieder laden. Damit ist er nicht an einen Browser
+  gebunden, sondern eine Datei, die sich sichern, weitergeben und in
+  die eigene Ablage legen laesst.
+- **Export.** CSV und JSON entstehen im Browser, der PDF-Bericht ueber
+  den Druckdialog. Nur die XLSX-Mappe entfaellt; dafuer wird die
+  Server-Fassung gebraucht.
+
+Selbst bauen:
+
+```bash
+python3 build_single.py --out bam-core.html
+```
+
+### Container (ab 2.0.4, ohne Klonen ab 3.0)
+
+Eine einzelne
+[`compose.yml`](https://github.com/BrainMediaDe/brain-media-audit-model/blob/main/compose.yml)
+herunterladen, dann:
 
 ```bash
 docker compose up
 ```
 
-Danach ist das Dashboard unter `http://localhost:5000` erreichbar.
+Oder ganz ohne Datei:
+
+```bash
+docker run -p 127.0.0.1:5000:5000 ghcr.io/brainmediade/bam-core:3.0
+```
+
+Danach ist das Dashboard unter `http://localhost:5000` erreichbar. Es
+wird nichts geklont und nichts gebaut: Docker laedt das fertige Image.
+Unter Docker Desktop auf Windows und macOS laeuft das unveraendert;
+das Image gibt es fuer `linux/amd64` und `linux/arm64`, auf Apple
+Silicon wird also nicht emuliert.
 
 Im Container laeuft waitress statt des Flask-Entwicklungsservers, der
 Prozess laeuft nicht als root, und ein Healthcheck prueft
-`/api/v2/meta`. `bam_database.json` ist als Volume eingebunden: Ein
-eigener Modellstand laesst sich verwenden, ohne das Image neu zu bauen.
+`/api/v2/meta`. Ein eigener Modellstand laesst sich per Volume
+einhaengen; die Zeilen stehen auskommentiert in `compose.yml`.
+
+Aus dem Quelltext bauen, etwa zur Weiterentwicklung:
+
+```bash
+docker compose -f compose.dev.yml up --build
+```
 
 Der Port ist bewusst auf `127.0.0.1` gebunden. **BAM Core 2.0.x kennt
 weder Authentifizierung noch Mandanten** und gehoert nicht ungeschuetzt
@@ -202,7 +400,99 @@ ins Netz. Fuer den Betrieb hinter Nginx mit TLS siehe den
 
 ---
 
-## Schnellstart
+## Das Modell beziehen
+
+Das vollstaendige Datenmodell liegt unter einer festen Adresse je
+Modellversion. Damit laesst sich BAM einbinden, ohne das Repository
+anzufassen, und auf einen Stand festlegen.
+
+| Adresse | Inhalt |
+|---|---|
+| [`/data/index.json`](https://bam.brain-media.de/data/index.json) | Verzeichnis der verfuegbaren Modellversionen |
+| [`/data/2.0/bam_database.json`](https://bam.brain-media.de/data/2.0/bam_database.json) | Das Modell in genau diesem Stand |
+| [`/data/2.0/bam-database.schema.json`](https://bam.brain-media.de/data/2.0/bam-database.schema.json) | Das zugehoerige JSON Schema |
+| [`/data/latest/`](https://bam.brain-media.de/data/latest/bam_database.json) | Verweis auf den aktuellen Stand |
+
+Die einzelnen Bezeichner sind unter
+[`bam.brain-media.de/id/<BAM-ID>`](https://bam.brain-media.de/) aufloesbar,
+menschenlesbar und als JSON. Die Zusagen dazu stehen in
+[docs/IDENTIFIERS.md](docs/IDENTIFIERS.md).
+
+---
+
+## Pruefen
+
+```bash
+pip3 install jsonschema --break-system-packages
+python3 validate_db.py                                  # Kanon
+python3 validate_state.py meine-organisation.json       # Zustand
+```
+
+Der Kanon wird gegen `schema/bam-database.schema.json` geprueft und zusaetzlich gegen
+die Regeln, die ein Schema nicht ausdrueckt: Eindeutigkeit der Bezeichner,
+Zusammenhang von Praefix und Regulierung, `score` gleich `likelihood` plus
+`impact`, Aufloesbarkeit aller Verweise aus ISO-Katalog und Regulatory Change
+Management.
+
+Zusaetzlich sucht `check_umlaute` nach ASCII-Umschriften wie
+`Aenderung` statt `Änderung`, unabhaengig von der Schreibung. Diese
+Texte gehen ins Dashboard, in den Export und auf Compliance Trace;
+eine Umschrift faellt dort jedem Leser auf. Auf ß wird bewusst nicht
+geprueft, weil "Prozess", "muss" und "dass" zu haeufig sind.
+
+Der Zustand wird gegen `schema/bam-state.schema.json` und gegen den
+Kanon geprueft: Jede `bam_id`, `deadline_id` und jedes Ereignis muss
+dort existieren. Dazu kommen drei fachliche Befunde, die ein Schema
+nicht liefert: Bewertung ohne Nachweis, abgelaufener Nachweis,
+Meldung nach Fristablauf.
+
+Dieselben Pruefungen laufen als GitHub Action bei jeder Aenderung an
+Daten, Schema oder Pruefskript.
+
+**Hinweis zur ISO-27001-Zuordnung:** Massgeblich ist das Feld
+`iso27001_2022_controls` (Annex A der Fassung 2022, Themen 5 bis 8). Die
+Rueckrichtung `iso27001_2022.controls[].bam_ids` wird daraus erzeugt
+und nicht von Hand gepflegt:
+
+```bash
+python3 build_iso_index.py          # erzeugen
+python3 build_iso_index.py --check  # nur pruefen, fuer die CI
+```
+
+`validate_db.py` meldet eine Abweichung als Fehler. Das Altfeld
+`iso27001_mapping` ist im Schema als veraltet gekennzeichnet und
+entfaellt mit 3.1; es liefert nur noch die Abdeckungsangabe.
+
+**Fristen neu bauen:**
+
+```bash
+python3 build_deadlines.py --dry-run   # nur pruefen
+python3 build_deadlines.py && python3 build_iso_index.py
+```
+
+Die Reihenfolge ist wichtig: `build_deadlines.py` schreibt die ganze
+Datei, `build_iso_index.py` danach die Katalogverweise.
+
+**Kanon auf 3.0 fuehren** (einmalig, aus einem Stand vor 3.0):
+
+```bash
+python3 build_canon_30.py --dry-run
+python3 build_canon_30.py
+```
+
+Entfernt das Feld `status` und prueft danach, dass kein Zustandsfeld
+mehr im Kanon steht. Die Pruefung laeuft gegen eine Liste von
+Feldnamen, damit so etwas nicht beim naechsten Mal unbemerkt wieder
+hineinwaechst.
+
+---
+
+## Aus dem Quelltext arbeiten
+
+Zum Benutzen wird das nicht gebraucht; dafuer genuegen die Einzeldatei
+oder der Container, siehe **[BAM Core benutzen](#bam-core-benutzen)**.
+Dieser Weg ist fuer die Weiterentwicklung und fuer eigene Aenderungen
+am Modell.
 
 ```bash
 git clone https://github.com/BrainMediaDe/brain-media-audit-model.git

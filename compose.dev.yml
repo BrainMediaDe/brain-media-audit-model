@@ -1,0 +1,22 @@
+# Brain-Media Audit Model (BAM) Core - Entwicklung
+#
+# Baut das Image aus dem Quelltext statt es zu laden. Fuer die
+# Weiterentwicklung und zum Pruefen eines eigenen Modellstands.
+#
+#     docker compose -f compose.dev.yml up --build
+#
+# Anwender brauchen diese Datei nicht; fuer sie genuegt compose.yml.
+
+services:
+  bam:
+    build: .
+    image: bam-core:dev
+    container_name: bam-core-dev
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      # Modell und Dashboard aus dem Arbeitsverzeichnis, damit eine
+      # Aenderung ohne Neubau sichtbar wird.
+      - ./bam_database.json:/app/bam_database.json:ro
+      - ./bam_dashboard.html:/app/bam_dashboard.html:ro
+    restart: "no"

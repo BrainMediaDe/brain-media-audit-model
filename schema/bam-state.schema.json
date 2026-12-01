@@ -1,0 +1,380 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bam.brain-media.de/schema/bam-state.schema.json",
+  "title": "BAM State 1.0",
+  "description": "Schema fuer eine BAM-Zustandsdatei. Sie haelt den Stand genau einer Organisation gegen genau einen Kanonstand: Bewertung je Anforderung, Nachweisinstanzen, Fristenzustand und laufende Vorfaelle. Sie enthaelt keinen Text aus dem Kanon, sondern nur Bezeichner und die Kanonversion, gegen die bewertet wurde. Deshalb laesst sich nach einem Modell-Update sagen, welche Bewertungen von einer Aenderung betroffen sind, statt die Datei zu verwerfen. Ein Nachweis wird referenziert, nicht enthalten: Die Datei traegt URI und Pruefsumme, die Datei selbst bleibt beim Betreiber.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "canon", "organisation", "assessments", "history"],
+  "properties": {
+    "format": {
+      "description": "Formatkennung. Sie steht an erster Stelle, damit ein Leser die Datei erkennt, bevor er sie auswertet. bam-state-1 war der Entwurf in der Einzeldatei und wird gelesen, aber nicht mehr geschrieben.",
+      "enum": ["bam-state-2", "bam-state-1"]
+    },
+    "state_version": {
+      "description": "Version dieses Schemas, nicht der Daten.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$"
+    },
+    "canon": {
+      "description": "Der Kanonstand, gegen den bewertet wurde. Ohne diese Angabe ist eine Bewertung nicht einordenbar: 'erfuellt' gegen Modellversion 2.0 ist eine andere Aussage als 'erfuellt' gegen 3.0, weil sich der Wortlaut der Anforderung geaendert haben kann.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model_version"],
+      "properties": {
+        "model_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "released": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "source": {
+          "description": "URL des verwendeten Kanons, idealerweise die versionierte Adresse unter /data/<version>/.",
+          "type": "string",
+          "format": "uri"
+        },
+        "checksum": {
+          "$ref": "#/$defs/checksum"
+        }
+      }
+    },
+    "organisation": {
+      "description": "Wer bewertet. Ein Name genuegt; das Feld ist kein Stammdatensatz.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "note": {"type": "string"},
+        "scope": {
+          "description": "Ergebnis des Betroffenheits-Checks: welche Regulierungen die Organisation betreffen und warum. Der Umfang begrenzt, welche Anforderungen ueberhaupt bewertet werden muessen.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "regulations": {
+              "type": "array",
+              "items": {"type": "string"},
+              "uniqueItems": true
+            },
+            "answers": {
+              "description": "Die Antworten des Checks, damit der Umfang nachvollziehbar bleibt. 'unsicher' ist ein zulaessiger Wert und hebt eine Regulierung in der Anzeige an, statt sie auszuschliessen.",
+              "type": "object",
+              "additionalProperties": {"enum": ["ja", "nein", "unsicher"]}
+            },
+            "determined_at": {"$ref": "#/$defs/zeitpunkt"},
+            "note": {"type": "string"}
+          }
+        }
+      }
+    },
+    "assessments": {
+      "description": "Bewertung je Anforderung, der Schluessel ist die bam_id aus dem Kanon. Eine Anforderung ohne Eintrag ist nicht bewertet; das ist etwas anderes als 'nicht erfuellt'.",
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/bamId"},
+      "additionalProperties": {"$ref": "#/$defs/assessment"}
+    },
+    "evidence": {
+      "description": "Nachweisinstanzen. Ein Nachweis ist ein eigenes Objekt mit eigener Lebensdauer und kann mehrere Anforderungen belegen: ein Berechtigungsreview belegt gleichzeitig Pflichten aus NIS-2, DORA und ISO 27001. Das ist 'Collect Once. Comply Many.' auf der Nachweisebene.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/evidenceItem"}
+    },
+    "deadline_state": {
+      "description": "Zustand je Frist, der Schluessel ist die deadline_id aus dem Kanon. Hier wohnt der Fristentyp 'derived', der im Kanon bewusst leer bleibt: das selbst gesetzte Zieldatum.",
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/deadlineId"},
+      "additionalProperties": {"$ref": "#/$defs/deadlineStateItem"}
+    },
+    "incidents": {
+      "description": "Laufende und abgeschlossene Vorfaelle. Erst hier wird die Meldeuhr aus 2.1 vom Rechenbeispiel zum Nachweis: Der Vorfall traegt die Zeitpunkte seiner Ereignisse und die tatsaechlichen Abgaben, also lassen sich Fristen nicht nur ausrechnen, sondern belegen.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/incident"}
+    },
+    "history": {
+      "description": "Append-only. Eintraege werden angefuegt, nie geaendert und nie entfernt. Ohne diese Zusage ist die Datei kein Nachweis, sondern eine Momentaufnahme: Ein Pruefer will wissen, wer wann was bewertet hat, und nicht nur, was heute dort steht. Wer einen Eintrag fuer falsch haelt, fuegt eine Korrektur an.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/historyEntry"}
+    },
+    "updated": {"$ref": "#/$defs/zeitpunkt"}
+  },
+
+  "$defs": {
+    "bamId": {
+      "description": "Bezeichner einer Anforderung im Kanon, siehe docs/IDENTIFIERS.md.",
+      "type": "string",
+      "pattern": "^(NIS2|DORA|CRA|AIACT|DSGVO|CROSS)-[0-9A-Za-z]+-[A-Z0-9ÄÖÜ-]+$"
+    },
+    "deadlineId": {
+      "description": "Bezeichner einer Frist im Kanon.",
+      "type": "string",
+      "pattern": "^FRIST-(NIS2|DORA|CRA|AIACT|DSGVO|CROSS)-[0-9A-Za-z]+-[A-Z0-9ÄÖÜ-]+$"
+    },
+    "evidenceId": {
+      "description": "Bezeichner einer Nachweisinstanz. Anders als eine bam_id ist er nur innerhalb dieser Zustandsdatei eindeutig, nicht global: Der Nachweis ist Eigentum des Betreibers und wird nicht zitiert.",
+      "type": "string",
+      "pattern": "^EV-[0-9A-Za-z-]{1,40}$"
+    },
+    "zeitpunkt": {
+      "description": "Zeitpunkt nach RFC 3339, mit Zeitzone. Die Zeitzone ist nicht optional: Eine Meldefrist laeuft in Stunden, und eine Abgabe ohne Zeitzone ist im Streitfall nicht verwertbar.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?([.][0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "datum": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "person": {
+      "description": "Wer gehandelt hat. Freitext, weil BAM keine Benutzerverwaltung hat und in der Einzelplatzfassung auch keine braucht. Mit der Mandantenfaehigkeit (3.1) wird daraus ein Verweis auf ein Konto.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "checksum": {
+      "description": "Pruefsumme der referenzierten Datei. Sie macht aus einem Verweis einen Nachweis: Sie belegt, dass die Datei, die heute unter der URI liegt, dieselbe ist, die bewertet wurde.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "value"],
+      "properties": {
+        "algorithm": {"enum": ["sha256", "sha512"]},
+        "value": {"type": "string", "pattern": "^[0-9a-f]{64,128}$"}
+      }
+    },
+    "interval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["every", "unit"],
+      "properties": {
+        "every": {"type": "integer", "minimum": 1},
+        "unit": {"enum": ["days", "weeks", "months", "years"]}
+      }
+    },
+
+    "assessment": {
+      "description": "Die Bewertung einer Anforderung durch die Organisation.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gap"],
+      "properties": {
+        "gap": {
+          "description": "Das Bewertungsergebnis. 'offen' heisst bewusst nicht 'nein': Es trennt 'noch nicht bewertet' von 'bewertet und nicht erfuellt'. Diese Unterscheidung ist der haeufigste Grund, warum eine Gap-Analyse im Audit nicht traegt.",
+          "enum": ["ja", "teil", "nein", "offen", "nicht_anwendbar"]
+        },
+        "rationale": {
+          "description": "Warum diese Bewertung. Bei 'nicht_anwendbar' verlangt der Validator sie, weil ein Ausschluss ohne Begruendung im Audit nicht traegt.",
+          "type": "string"
+        },
+        "owner": {"$ref": "#/$defs/person"},
+        "target_date": {
+          "description": "Selbst gesetztes Zieldatum fuer die Behebung. Das ist der Fristentyp 'derived' und hat im Kanon nichts zu suchen.",
+          "$ref": "#/$defs/datum"
+        },
+        "assessed_at": {"$ref": "#/$defs/zeitpunkt"},
+        "assessed_by": {"$ref": "#/$defs/person"},
+        "evidence_refs": {
+          "description": "Nachweise, die diese Bewertung stuetzen. Eine Bewertung 'ja' ohne Nachweisverweis ist eine Selbstauskunft und kein prueffaehiges Ergebnis; der Validator sagt das.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/evidenceId"},
+          "uniqueItems": true
+        },
+        "review_due": {
+          "description": "Wann die Bewertung selbst wieder angesehen werden sollte, unabhaengig von der Gueltigkeit der Nachweise.",
+          "$ref": "#/$defs/datum"
+        },
+        "tags": {
+          "type": "array",
+          "items": {"type": "string"},
+          "uniqueItems": true
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {"gap": {"const": "nicht_anwendbar"}},
+            "required": ["gap"]
+          },
+          "then": {
+            "required": ["rationale"],
+            "properties": {"rationale": {"minLength": 10}}
+          }
+        }
+      ]
+    },
+
+    "evidenceItem": {
+      "description": "Eine Nachweisinstanz. Sie verweist auf eine Datei, statt sie zu enthalten: BAM wird ausdruecklich kein Dokumentenmanagement, Pruefunterlagen bleiben dort, wo sie ohnehin liegen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evidence_id", "title", "covers"],
+      "properties": {
+        "evidence_id": {"$ref": "#/$defs/evidenceId"},
+        "title": {"type": "string", "minLength": 1},
+        "covers": {
+          "description": "Die Anforderungen, die dieser Nachweis belegt. Die N:M-Beziehung ist der Kern des Evidence Layers.",
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/bamId"},
+          "uniqueItems": true
+        },
+        "uri": {
+          "description": "Wo die Datei liegt. Vorgesehen ist WebDAV, damit Nextcloud, ownCloud, Seafile und SharePoint gleichermassen funktionieren; file:// und https:// sind ebenso zulaessig. BAM speichert den Verweis, nicht den Inhalt.",
+          "type": "string",
+          "minLength": 1
+        },
+        "checksum": {"$ref": "#/$defs/checksum"},
+        "collected_at": {"$ref": "#/$defs/zeitpunkt"},
+        "valid_from": {"$ref": "#/$defs/datum"},
+        "valid_until": {
+          "description": "Ab diesem Tag traegt der Nachweis nicht mehr. Daraus entsteht die wiederkehrende Frist: ein abgelaufener Nachweis ist eine Luecke, auch wenn die Bewertung noch 'ja' sagt.",
+          "$ref": "#/$defs/datum"
+        },
+        "review_interval": {
+          "description": "In welchem Abstand dieser Nachweis erneuert wird. Er steht hier und nicht im Kanon, weil fuer die meisten Nachweisarten kein Rechtsakt ein Intervall nennt.",
+          "$ref": "#/$defs/interval"
+        },
+        "interval_basis": {
+          "description": "Woraus sich das Intervall ergibt. 'rechtsakt' verlangt eine Frist im Kanon, auf die verwiesen wird; 'eigene_festlegung' ist die ehrliche Angabe, wenn die Organisation selbst entschieden hat.",
+          "enum": ["rechtsakt", "norm", "eigene_festlegung"]
+        },
+        "derived_from_deadline": {
+          "description": "Die Frist im Kanon, aus der das Intervall folgt, etwa FRIST-DORA-024-JAHRESTESTS.",
+          "$ref": "#/$defs/deadlineId"
+        },
+        "approval": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status"],
+          "properties": {
+            "status": {"enum": ["entwurf", "geprueft", "freigegeben", "abgelehnt"]},
+            "by": {"$ref": "#/$defs/person"},
+            "at": {"$ref": "#/$defs/zeitpunkt"},
+            "note": {"type": "string"}
+          }
+        },
+        "note": {"type": "string"}
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {"interval_basis": {"const": "rechtsakt"}},
+            "required": ["interval_basis"]
+          },
+          "then": {"required": ["derived_from_deadline"]}
+        }
+      ]
+    },
+
+    "deadlineStateItem": {
+      "description": "Zustand einer Frist. Fuer wiederkehrende Fristen haelt er den letzten Termin, fuer alle den Verantwortlichen.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "owner": {"$ref": "#/$defs/person"},
+        "target_date": {
+          "description": "Selbst gesetztes Zieldatum, der Fristentyp 'derived'.",
+          "$ref": "#/$defs/datum"
+        },
+        "last_fulfilled": {
+          "description": "Wann die Pflicht zuletzt erfuellt wurde. Fuer eine recurring-Frist ist das der Anker des naechsten Termins, und zwar der tatsaechliche, nicht der geplante.",
+          "$ref": "#/$defs/zeitpunkt"
+        },
+        "next_due": {
+          "description": "Berechneter naechster Termin. Abgeleitet, nicht gepflegt: Er steht hier nur als Zwischenstand und wird aus last_fulfilled und dem Intervall des Kanons neu berechnet.",
+          "$ref": "#/$defs/datum"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/evidenceId"},
+          "uniqueItems": true
+        },
+        "note": {"type": "string"}
+      }
+    },
+
+    "incident": {
+      "description": "Ein Vorfall mit den Zeitpunkten seiner Ereignisse. Ein Vorfall kann mehrere Meldeketten gleichzeitig starten; maßgeblich ist die kuerzeste Frist.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["incident_id", "events"],
+      "properties": {
+        "incident_id": {
+          "type": "string",
+          "pattern": "^INC-[0-9A-Za-z-]{1,40}$"
+        },
+        "title": {"type": "string"},
+        "events": {
+          "description": "Zeitpunkt je Ereignis aus deadlines.events des Kanons, etwa kenntnis_sicherheitsvorfall. Diese Zeitpunkte starten die Uhren. Mehr als ein Ereignis ist der Normalfall: Bei DORA laufen die Kenntnis des Vorfalls und die Einstufung als schwerwiegend getrennt.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"type": "string", "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$"},
+          "additionalProperties": {"$ref": "#/$defs/zeitpunkt"}
+        },
+        "submissions": {
+          "description": "Was tatsaechlich wann gemeldet wurde, je deadline_id. Damit wird aus der Berechnung ein Nachweis.",
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/deadlineId"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["submitted_at"],
+            "properties": {
+              "submitted_at": {"$ref": "#/$defs/zeitpunkt"},
+              "reference": {
+                "description": "Aktenzeichen oder Eingangsbestaetigung der Behoerde.",
+                "type": "string"
+              },
+              "by": {"$ref": "#/$defs/person"},
+              "evidence_refs": {
+                "type": "array",
+                "items": {"$ref": "#/$defs/evidenceId"},
+                "uniqueItems": true
+              },
+              "note": {"type": "string"}
+            }
+          }
+        },
+        "status": {"enum": ["offen", "andauernd", "abgeschlossen"]},
+        "closed_at": {"$ref": "#/$defs/zeitpunkt"},
+        "note": {"type": "string"}
+      }
+    },
+
+    "historyEntry": {
+      "description": "Ein Eintrag im append-only Protokoll.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "action"],
+      "properties": {
+        "at": {"$ref": "#/$defs/zeitpunkt"},
+        "by": {"$ref": "#/$defs/person"},
+        "action": {
+          "enum": [
+            "assessment_set", "assessment_cleared",
+            "evidence_added", "evidence_updated", "evidence_withdrawn",
+            "incident_opened", "incident_submitted", "incident_closed",
+            "deadline_fulfilled", "scope_set",
+            "canon_upgraded", "correction"
+          ]
+        },
+        "target": {
+          "description": "Worauf sich der Eintrag bezieht: bam_id, deadline_id, evidence_id oder incident_id.",
+          "type": "string"
+        },
+        "from": {"description": "Vorheriger Wert, falls einer bestand."},
+        "to": {"description": "Neuer Wert."},
+        "corrects": {
+          "description": "Nur bei action 'correction': der Index des Eintrags, der berichtigt wird. Der alte Eintrag bleibt stehen. Eine Historie, aus der man loeschen kann, ist keine.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "note": {"type": "string"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"action": {"const": "correction"}}, "required": ["action"]},
+          "then": {"required": ["corrects", "note"]}
+        }
+      ]
+    }
+  }
+}

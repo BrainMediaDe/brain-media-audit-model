@@ -1,0 +1,135 @@
+name: Release
+
+# Beim Setzen eines Tags v* entstehen zwei Dinge:
+#
+#   1. das Container-Image in der GitHub Container Registry, damit
+#      "docker compose up" ohne Klonen und ohne Bauen laeuft,
+#   2. die Einzeldatei bam-core.html, die an das Release gehaengt wird
+#      und ohne Installation funktioniert.
+#
+# Beides ist dieselbe Modellversion, nur in zwei Lieferformen.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write    # Release-Anhang
+  packages: write    # ghcr.io
+
+jobs:
+  einzeldatei:
+    name: Einzeldatei bauen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: jsonschema installieren
+        run: pip install jsonschema
+
+      # Eine fehlerhafte Datenbasis darf nicht als Einzeldatei
+      # ausgeliefert werden, denn dort faellt sie niemandem mehr auf.
+      - name: Datenmodell pruefen
+        run: python3 validate_db.py
+
+      - name: ISO-Katalog auf dem Stand der Objekte
+        run: python3 build_iso_index.py --check
+
+      - name: Kanon frei von Zustandsfeldern
+        run: python3 build_canon_30.py
+
+      - name: Zustandsformat am Beispiel pruefen
+        run: python3 validate_state.py examples/bam-state-beispiel.json --heute 2026-11-29
+
+      - name: Einzeldatei erzeugen
+        run: python3 build_single.py --out bam-core.html
+
+      # Die Einzeldatei verspricht, autark zu sein. Hier wird das
+      # geprueft und nicht nur behauptet: keine einzige Stelle, die
+      # ins Netz greifen koennte.
+      - name: Autarkie pruefen
+        run: |
+          set -eu
+          test -s bam-core.html
+          grep -q 'id="bam-db"' bam-core.html
+          test "$(grep -c 'fetch(' bam-core.html || true)" = "0"
+          test "$(grep -c 'XMLHttpRequest' bam-core.html || true)" = "0"
+          test "$(grep -c 'const API_BASE' bam-core.html || true)" = "0"
+          test "$(grep -c 'fonts.googleapis.com' bam-core.html || true)" = "0"
+          test "$(grep -c '@font-face' bam-core.html || true)" = "6"
+          echo "Autark. Groesse: $(du -h bam-core.html | cut -f1)"
+
+      # Die Einzeldatei soll dasselbe Modell enthalten wie der
+      # Container, Fristen eingeschlossen. Ein stiller Verlust beim
+      # Einbetten faellt sonst erst dem Anwender auf.
+      - name: Fristen in der Einzeldatei pruefen
+        run: |
+          python3 - <<'EOF'
+          import json, re, sys
+          html = open('bam-core.html', encoding='utf-8').read()
+          m = re.search(r'id="bam-db"[^>]*>(.*?)</script>', html, re.S)
+          db = json.loads(m.group(1).replace('\\u003c', '<'))
+          dl = db.get('deadlines') or {}
+          roh = json.load(open('bam_database.json', encoding='utf-8'))
+          soll = (roh.get('deadlines') or {}).get('items') or []
+          ist = dl.get('items') or []
+          assert len(ist) == len(soll), f'{len(ist)} statt {len(soll)} Fristen'
+          assert dl.get('chains'), 'keine Meldeketten eingebettet'
+          assert 'function buildDeadlines' in html, 'Fristenansicht fehlt'
+          assert 'data-tab="deadlines"' in html, 'Reiter Fristen fehlt'
+          print(f'{len(ist)} Fristen, {len(dl["chains"])} Ketten eingebettet.')
+          EOF
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bam-core-einzeldatei
+          path: bam-core.html
+
+      - name: An das Release haengen
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: bam-core.html
+          fail_on_unmatched_files: true
+
+  image:
+    name: Container-Image veroeffentlichen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/bam-core
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      # arm64 ist nicht optional: Docker Desktop auf Apple Silicon
+      # wuerde ein reines amd64-Image sonst emulieren.
+      - name: Bauen und schieben
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -12,16 +12,24 @@ aus, die Nachweispflichten nach dem neugefassten BSIG bis Ende 2028.
 Was in dieser Liste oben steht, steht dort, weil ein Gesetz es dorthin
 gestellt hat.
 
-Stand: Modellversion 2.0, Release 2.0.3
+Stand: Modellversion 3.0. Die Releases 2.0.5, 2.0.6 und die
+Modellversion 2.1 wurden gebaut, aber nie ausgeliefert; ihre Inhalte
+stecken in 3.0. Der letzte veröffentlichte Stand war 2.0.4.
 
 ---
 
-## Aktueller Stand (2.0)
+## Aktueller Stand (3.0)
 
 - 59 BAM-Objekte über NIS-2, DORA, CRA, EU AI Act, DSGVO und
   Cross-Framework-Verknüpfungen
+- 31 geprüfte Fristen in 6 Meldeketten, mit Ereigniskatalog und
+  Kopplung an das Regulatory Change Management
+- Kanon und Zustand getrennt: Der Kanon beschreibt den Rechtsakt, eine
+  eigene Zustandsdatei den Stand einer Organisation
+- Nachweise als eigene Objekte mit N:M-Beziehung zu den Anforderungen,
+  Ablage über WebDAV, append-only Historie
 - ISO/IEC 27001:2022 Control-Mapping über alle 93 Controls (74 Prozent
-  Abdeckung)
+  Abdeckung), Katalogverweise werden erzeugt statt gepflegt
 - Regulatory Change Management mit Lifecycle, Delta-Einordnung und
   Berechnung der betroffenen Objekte
 - Stabile, dauerhaft auflösbare BAM-IDs unter
@@ -30,7 +38,14 @@ Stand: Modellversion 2.0, Release 2.0.3
 
 ---
 
-## Grundlage: Stabilität der Bezeichner
+## Grundlage: Stabilität der Bezeichner und festgehaltene Entscheidungen
+
+Zwei Dokumente tragen die Entwicklung: [docs/IDENTIFIERS.md](docs/IDENTIFIERS.md)
+sagt zu, dass Bezeichner stabil bleiben, und
+[docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md) hält fest, welche
+Festlegungen gelten, warum, und was sie kosten. Eine Entscheidung ohne
+Preis ist dort keine Entscheidung, sondern ein Wunsch.
+
 
 Dieser Punkt steht vor allen Funktionen, weil alles Weitere darauf
 aufsetzt. Er ist mit 2.0 eingelöst.
@@ -57,12 +72,15 @@ Die vollständigen Zusagen stehen in
 
 ---
 
-## Zugänglichkeit: unabhängig von den Versionen
+## Zugänglichkeit: erledigt mit den Releases 2.0.3 bis 3.0
 
-Diese Punkte hängen an keiner Modellversion und sind vorgezogen, weil
-sie die Hürde senken, BAM überhaupt einzusetzen oder dagegen zu bauen.
-Ohne sie bleibt jede weitere Funktion für Außenstehende schwer
+Diese Punkte hingen an keiner Modellversion. Sie wurden vorgezogen,
+weil sie die Hürde senken, BAM überhaupt einzusetzen oder dagegen zu
+bauen. Ohne sie bliebe jede weitere Funktion für Außenstehende schwer
 erreichbar.
+
+Der Maßstab dabei ist nicht, was technisch möglich ist, sondern wie
+viel ein Anwender tun muss, bevor er das erste Mal etwas sieht.
 
 ### Export der Gap-Analyse — erledigt mit 2.0.3
 
@@ -70,111 +88,203 @@ Ergebnisse kommen aus BAM heraus, in einer Form, die in
 Audit-Arbeitspapieren weiterverwendbar ist: CSV, XLSX und JSON über
 `/api/v2/export/gap` und einen eigenen Reiter im Dashboard.
 
-Der Vorläufer des Reportings aus 2.4. Dort kommt die serverseitige
+Der Vorläufer des Reportings aus 3.2. Dort kommt die serverseitige
 Erzeugung prüffähiger Dokumente dazu.
 
-### Container-Image und Druckansicht
+### Container-Image und Druckansicht — erledigt mit 2.0.4
 
-Heute setzt der Einstieg ein Repository-Klon, eine Python-Umgebung und
-einen manuellen Start voraus. Ein `docker compose up` ersetzt das. Das
-ist weniger eine Funktion als eine Entscheidung darüber, wie viele
+Der Einstieg setzte zuvor einen Repository-Klon, eine Python-Umgebung
+und einen manuellen Start voraus. `docker compose up` ersetzt das. Das
+war weniger eine Funktion als eine Entscheidung darüber, wie viele
 Leute BAM je ausprobieren.
 
 Dazu eine Druckansicht, die aus dem Bewertungsstand ein Dokument macht
 statt eines ausgedruckten Tabellenblatts: Deckblatt, Zusammenfassung
 und Feststellungen als Fließtext. Das PDF entsteht über den
 Druckdialog des Browsers, ohne zusätzliche Bibliothek. Der
-serverseitige Berichtsgenerator bleibt 2.4 vorbehalten.
+serverseitige Berichtsgenerator bleibt 3.2 vorbehalten.
 
-### JSON Schema mit CI-Validierung
+### JSON Schema mit CI-Validierung — erledigt mit 2.0.5
 
-Ursprünglich in 2.5 eingeplant, hier vorgezogen. Das Schema ist keine
-Dokumentationsaufgabe, sondern die Voraussetzung dafür, dass jemand
-anderes gegen BAM entwickeln kann, ohne sich die Struktur aus den Daten
-zu erschließen. Es wird bei jedem Commit geprüft, weil ein nicht
-erzwungenes Schema nach wenigen Monaten falsch ist.
+Aus der nationalen Umsetzungsebene vorgezogen. Das Schema ist keine
+Dokumentationsaufgabe, sondern
+die Voraussetzung dafür, dass jemand anderes gegen BAM entwickeln kann,
+ohne sich die Struktur aus den Daten zu erschließen.
 
-### Versionierte Daten-URLs
+`validate_db.py` prüft gegen das Schema und zusätzlich die Regeln, die
+ein Schema nicht ausdrückt, und läuft als GitHub Action bei jedem
+Commit. Ein nicht erzwungenes Schema ist nach wenigen Monaten falsch.
 
-Das vollständige Modell unter einer stabilen Adresse, je Minor-Version
-und zusätzlich als Verweis auf die aktuelle. Damit kann ein fremdes
-System BAM beziehen, ohne das Repository anzufassen, und sich auf einen
-Stand festlegen.
+### Versionierte Daten-URLs — erledigt mit 2.0.5, ausgeliefert mit 3.0
+
+Das Modell liegt unter `bam.brain-media.de/data/<version>/`, dazu
+`/data/latest/` als Verweis auf den aktuellen Stand und
+`/data/index.json` als Verzeichnis. Das Schema wird mit ausgeliefert.
+
+### Einzeldatei und Container ohne Klonen — erledigt mit 2.0.6, ausgeliefert mit 3.0
+
+`bam-core.html` ist eine autarke Datei: herunterladen, doppelklicken,
+arbeiten. Kein Server, keine Installation, keine
+Administratorrechte, keine Netzanfrage. Damit ist BAM Core auch dort
+einsetzbar, wo niemand Software installieren darf.
+
+`docker compose up` lädt jetzt ein fertiges Image, statt es zu bauen.
+Eine einzelne `compose.yml` genügt, und `docker run` kommt ohne jede
+Datei aus.
+
+Daraus ergeben sich drei Lieferformen desselben Modells:
+
+| Form | Für wen | Aufwand |
+|---|---|---|
+| `bam-core.html` | alle, auch ohne Installationsrechte | Doppelklick |
+| Container | IT-Abteilungen, mehrere Nutzer an einem Server | ein Befehl |
+| API und Daten-URLs | wer BAM einbaut | Entwicklerarbeit |
+
+Die Einzeldatei führt beim ersten Öffnen den Betroffenheits-Check durch
+und blendet aus, was nicht zutrifft. Wer nicht unter DORA fällt, soll
+die neun DORA-Objekte nicht sehen. Fragen und Bewertung stammen aus dem
+Compliance-Stresstest auf brain-media.de, damit beide Werkzeuge nicht
+auseinanderlaufen.
+
+Dazu lassen sich umgesetzte ISO-27001-Controls ankreuzen; daraus werden
+die zugehörigen Prüffragen vorbelegt. Damit ist ein bestehendes ISMS
+ein Einstieg in BAM und nicht nur eine Zuordnungstabelle.
 
 ---
 
-## In Arbeit
+## Fristenmanagement — erledigt mit 2.1, ausgeliefert mit 3.0
 
-### 2.1 Fristenmanagement
+Fristen sind eigenständige Objekte im Block `deadlines`. Er führt 31
+geprüfte Fristen, 6 Meldeketten und einen Katalog von 22 Ereignissen.
+Jede Frist nennt ihre Fundstelle und das Datum, an dem sie geprüft
+wurde.
 
-Fristen werden zu eigenständigen Objekten mit vier Typen:
-
-| Typ | Bedeutung | Beispiel |
-|---|---|---|
-| `statutory` | Fester Stichtag aus dem Rechtsakt | CRA Art. 14 seit 11.09.2026 |
-| `recurring` | Wiederkehrende Pflicht | Jährliche Überprüfung, TLPT-Zyklus |
-| `event_triggered` | Startet mit einem Ereignis, nicht mit einem Datum | 24h/72h/1 Monat nach NIS-2 Art. 23 |
-| `derived` | Selbst gesetztes Zieldatum | Interne Umsetzungsplanung |
+| Typ | Anzahl | Bedeutung | Beispiel |
+|---|---|---|---|
+| `event_triggered` | 23 | Startet mit einem Ereignis, nicht mit einem Datum | 24h/72h/1 Monat nach NIS-2 Art. 23 |
+| `statutory` | 5 | Fester Stichtag aus dem Rechtsakt | CRA Art. 14 seit 11.09.2026 |
+| `recurring` | 3 | Wiederkehrende Pflicht | TLPT-Zyklus, DORA Art. 26 Abs. 1 |
+| `derived` | 0 | Selbst gesetztes Zieldatum | gehört in das Zustandsformat |
 
 Der wichtigste Typ ist `event_triggered`. Meldefristen sind kein
 Kalender, sondern eine Stoppuhr: Sie starten mit der Kenntniserlangung
-und laufen in Stunden. BAM Core 2.1 bildet diese Ketten als Ablauf ab,
+und laufen in Stunden. BAM Core bildet diese Ketten als Ablauf ab,
 nicht als Termin.
 
-Fristen werden außerdem an `regulatory_change_management` gekoppelt.
-Ein Change-Eintrag wie die Omnibus-Verordnung verschiebt dann die
-Frist, statt ihr zu widersprechen.
+Damit das rechenbar wird, benennt der Ereigniskatalog die Startpunkte
+einmal zentral, und eine Stufe, die den Anker der nächsten erzeugt,
+sagt das über `produces_event`. Erst dadurch lässt sich aus einer Kette
+ein Zeitplan machen statt einer Liste von Zahlen.
+
+**Zwei Uhren gleichzeitig.** Der schwierigste Fall ist DORA: Die
+Erstmeldung ist spätestens vier Stunden nach der Einstufung als
+schwerwiegend fällig und zugleich spätestens 24 Stunden nach Kenntnis
+des Vorfalls. Das Feld `trigger.cap` bildet die zweite Uhr ab.
+
+Fristen sind an `regulatory_change_management` gekoppelt. Die beiden
+Hochrisiko-Stichtage des EU AI Act tragen `previous_date` und
+`change_ref`; der Omnibus-Eintrag verschiebt die Frist damit, statt ihr
+zu widersprechen.
+
+Im Dashboard steht unter **Fristen** die Meldeuhr: Zeitpunkte der
+Ereignisse eintragen, Kette mit absoluten Zeitpunkten und Restlaufzeit
+ablesen. In der Einzeldatei ebenso, dort ohne jede Netzanfrage.
+
+**`derived` bleibt im Kanon leer.** Ein Zieldatum beschreibt eine
+Organisation, keinen Rechtsakt. Es gehört in das Zustandsformat aus
+3.0. Der Typ ist dokumentiert, damit das Zustandsformat darauf
+verweisen kann.
+
+### Die ISO-Felder — entschieden mit 2.1, ausgeliefert mit 3.0
+
+Das Datenmodell führte drei Felder für dieselbe Sache. Entschieden ist:
+
+| Feld | Entscheidung |
+|---|---|
+| `iso27001_2022_controls` je Objekt | bleibt maßgeblich, Zählung 2022 |
+| `iso27001_2022.controls[].bam_ids` | wird erzeugt (`build_iso_index.py`), nicht mehr gepflegt |
+| `iso27001_mapping` | als veraltet gekennzeichnet, entfällt mit 3.1 |
+
+Die 13 Controls, bei denen Katalog und Objekte auseinanderliefen, sind
+damit dauerhaft erledigt: `validate_db.py` meldet eine Abweichung ab
+2.1 als Fehler, und die CI prüft den Stand bei jeder Änderung. Alle 93
+Controls tragen jetzt mindestens einen Verweis.
+
+Ein Feld zu entfernen trifft Außenstehende, deshalb die Ankündigung
+eine Version vor der Entfernung.
+
+---
+
+## Zustandswende — erledigt mit 3.0
+
+Der Kanon beschreibt ab 3.0 nur noch den Rechtsakt. Der Stand einer
+Organisation steht in einer eigenen Datei nach
+`schema/bam-state.schema.json`.
+
+Was dort liegt: Bewertung je `bam_id` mit Begründung,
+Verantwortlichem und Zieldatum, Nachweisinstanzen mit URI, Prüfsumme
+und Gültigkeitszeitraum, Fristenzustand einschließlich des
+selbst gesetzten Zieldatums, laufende Vorfälle mit den Zeitpunkten
+ihrer Ereignisse und den tatsächlichen Abgaben, und eine append-only
+Historie.
+
+**Der Bruch, der die Hauptversion begründet:** Das Feld `status`
+entfällt im Kanon. Es führte eine Bewertung in einer Datei, die frei
+lizenziert und mit einer DOI zitiert wird; alle 59 Objekte standen auf
+`ausstehend`. Wer dort seinen Stand hinterlegte, verlor ihn beim
+nächsten Modell-Update.
+
+**Der Zustand ist eine Datei, keine Datenbank.** Sichern heißt
+kopieren. Das ist die Festlegung, die das Leitziel „für jedermann
+betreibbar" trägt, und sie kostet gleichzeitige Schreibzugriffe. Die
+Begründung und der Preis stehen in
+[docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md).
+
+**Nachweise werden referenziert, nicht gespeichert.** Ein
+Nachweisobjekt trägt URI und Prüfsumme; die Datei bleibt beim
+Betreiber. Die Anbindung ist generisch über WebDAV vorgesehen und
+funktioniert damit mit Nextcloud, ownCloud, Seafile und SharePoint
+gleichermaßen. BAM wird ausdrücklich kein Dokumentenmanagement.
+
+Ein Nachweis belegt mehrere Anforderungen. Damit gilt „Collect Once.
+Comply Many." auch für den Nachweis und nicht nur für die
+Anforderung: Ein Berechtigungsreview belegt gleichzeitig Pflichten aus
+NIS-2, DORA und ISO 27001.
+
+**Prüfintervalle stehen nicht im Kanon.** Für die meisten
+Nachweisarten nennt kein Rechtsakt eines. Wo doch, führt es das
+Fristenmodell als `recurring`, und das Nachweisobjekt verweist darauf.
+Ein Intervall aus eigener Festlegung sagt das auch so.
+
+`validate_state.py` prüft eine Zustandsdatei gegen Schema und Kanon
+und nennt drei Dinge, die ein Schema nicht sieht: eine Bewertung
+„erfüllt" ohne Nachweisverweis ist eine Selbstauskunft, ein
+abgelaufener Nachweis ist eine Lücke, und eine Meldung nach
+Fristablauf ist ein Befund.
 
 ---
 
 ## Als Nächstes
 
-### 2.2 Instanz-Layer
+### 3.1 Mandantenfähigkeit
 
-Trennung von Kanon und Zustand. `bam_database.json` bleibt das
-versionierte, frei lizenzierte Modell. Der Bewertungszustand einer
-Organisation wandert in eine eigene Persistenz: Gap-Status je
-`bam_id`, Begründung, Verantwortlicher, Zieldatum, Änderungshistorie.
-Dazu schreibende API-Endpunkte und ein append-only Audit-Log.
+Mehrere Organisationen, Rollen (Owner, Reviewer, Auditor),
+Freigabeworkflow, revisionssicheres Protokoll. Die Schwelle vom
+Einzelplatzwerkzeug zum mehrbenutzerfähigen System.
 
-Ohne diesen Layer ist eine Frist nur Anzeige, weil sie keinen
-Verantwortlichen und keinen persistenten Erledigungsstatus hat. Und
-ohne ihn gibt es keinen Mehrbenutzerbetrieb, weil sich sonst alle
-Nutzer einer Installation dieselbe Bewertung teilen.
+Diese Version braucht einen anderen Speicher als eine Datei, weil
+gleichzeitige Schreibzugriffe damit nicht gehen. Das ist eine eigene
+Entscheidung mit eigenem Preis und deshalb eine eigene Version, siehe
+E-6 in [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md).
 
-### 2.3 Evidence Layer
+Sie bleibt eine Erweiterung für den, der sie braucht, und wird keine
+Voraussetzung für den, der nur wissen will, wo er steht.
 
-Nachweise werden eigenständige Objekte mit N:M-Beziehung zu den
-Anforderungen. Erst damit gilt "Collect Once. Comply Many." auch für
-den Nachweis und nicht nur für die Anforderung: Ein
-Berechtigungsreview belegt gleichzeitig Pflichten aus NIS-2, DORA und
-ISO 27001.
+### 3.2 Reporting
 
-Neu unter anderem: Gültigkeitszeitraum, Prüfintervall, Freigabestatus,
-Integritätsnachweis. Nachweise altern, und ein abgelaufener Nachweis
-erzeugt automatisch eine wiederkehrende Frist aus 2.1.
-
-Zusätzlich ein eigener Zustand für "als erfüllt bewertet, aber kein
-Nachweis hinterlegt". Das ist der Unterschied zwischen einer
-Selbstauskunft und einem prüffähigen Ergebnis.
-
-**Ablage über WebDAV.** Ein Nachweisobjekt verweist auf eine Datei,
-statt sie zu enthalten: URI, Prüfsumme, Gültigkeitszeitraum. Die Datei
-bleibt beim Betreiber. Die Anbindung wird generisch über WebDAV
-umgesetzt und funktioniert damit mit Nextcloud, ownCloud, Seafile und
-SharePoint gleichermaßen; Nextcloud dient als dokumentierter
-Referenzfall, nicht als Abhängigkeit.
-
-BAM wird dabei ausdrücklich kein Dokumentenmanagement. Prüfunterlagen
-verbleiben dort, wo sie ohnehin liegen.
-
----
-
-## Später
-
-### 2.4 Reporting
-
-Erzeugung prüffähiger Dokumente aus dem vorhandenen Modell:
+Erzeugung prüffähiger Dokumente aus Kanon und Zustand zusammen. Erst
+mit dem Zustand aus 3.0 ist das möglich, denn ein Bericht ohne
+Bewertungsstand ist eine Inhaltsangabe des Modells.
 
 - Anwendbarkeitserklärung (Statement of Applicability) aus dem
   ISO-27001-Mapping
@@ -187,12 +297,16 @@ Zusätzlich wird `book_reference` von der reinen Titelangabe auf eine
 Kapitelzuordnung erweitert, damit Berichte auf die erläuternde Stelle
 verweisen können statt auf den Gesamttitel.
 
-### 2.5 Nationale Umsetzungsebene
+---
+
+## Später
+
+### 3.3 Nationale Umsetzungsebene
 
 BAM bildet NIS-2 heute auf EU-Artikelebene ab. Geprüft wird in
-Deutschland gegen das neugefasste BSI-Gesetz. Geplant ist ein Feld
-`national_implementation` je Objekt, das die Zuordnung zu den
-nationalen Vorschriften aufnimmt, zunächst für Deutschland.
+Deutschland gegen das neugefasste BSI-Gesetz. Die Fristen aus 3.0
+führen die nationale Fundstelle bereits im Feld `national_basis`;
+geplant ist dasselbe für die Anforderungsobjekte.
 
 Reihenfolge bei der Framework-Erweiterung: BSIG vor vollständiger
 ISO-27001-Abdeckung vor ISO 42001 vor BSI IT-Grundschutz vor
@@ -201,11 +315,22 @@ als eigener Zweig vorgemerkt, weil sie sich großflächig mit NIS-2,
 DORA und ISO 27001 überschneiden und damit gut in die
 Cross-Framework-Logik passen.
 
-### 3.0 Mandantenfähigkeit
+### BAM Infrastructure
 
-Mehrere Organisationen, Rollen (Owner, Reviewer, Auditor),
-Freigabeworkflow, revisionssicheres Protokoll. Die Schwelle vom
-Einzelplatzwerkzeug zum mehrbenutzerfähigen System.
+Eine vollständige Einplatz-Umgebung als Container: BAM Core, der
+Zustandsspeicher und die Nachweisablage in einer compose-Datei, ein
+Befehl. Eigenes Repository, eigene Versionsfolge, der Kanon bleibt
+unberührt.
+
+Der Gegenstand ist nicht ein weiteres Werkzeug, sondern die
+Betriebsart. BAM Core ist ein Datenmodell mit Referenzimplementierung;
+BAM Infrastructure ist die Antwort auf die Frage, wie man das
+betreibt, ohne ein Betriebsteam zu haben.
+
+Erwogen als Bestandteil: Wazuh als Quelle technisch erhobener
+Nachweise und eine Automatik zur Erfassung der internen
+Infrastruktur. Beides gehört in die Infrastruktur, nicht in den
+Kanon, denn beides beschreibt eine Organisation.
 
 ---
 
@@ -213,10 +338,12 @@ Einzelplatzwerkzeug zum mehrbenutzerfähigen System.
 
 - **Nextcloud-Integration.** Eine schlanke App, die BAM in eine
   bestehende Nextcloud-Instanz einbindet und deren Anmeldung
-  durchreicht. Setzt den Instanz-Layer aus 2.2 voraus, weil eine
-  geteilte Installation ohne Zustand je Benutzer nicht funktioniert.
-  Die tiefere Verzahnung, also Nachweise aus Files, Maßnahmen in Deck
-  und Fristen im Kalender, wäre ein weiterer Schritt danach.
+  durchreicht. Die Voraussetzung dafür steht seit 3.0: Der Zustand
+  liegt getrennt vom Kanon, und die Nachweisablage ist über WebDAV
+  generisch angebunden. Eine geteilte Installation braucht dann noch
+  den Zustand je Benutzer, also 3.1. Die tiefere Verzahnung, also
+  Nachweise aus Files, Maßnahmen in Deck und Fristen im Kalender, wäre
+  ein weiterer Schritt danach.
 - **Maschinenlesbarer Änderungsfeed.** Die Einträge aus
   `regulatory_change_management` als eigene, abonnierbare Datei, damit
   nachgelagerte Systeme Änderungen auswerten können, ohne das gesamte
@@ -231,7 +358,8 @@ Einzelplatzwerkzeug zum mehrbenutzerfähigen System.
   und Change-Impact für Agenten und LLM-Workflows. Wird günstig,
   sobald die Daten unter stabilen URLs liegen.
 - **OpenAPI-Spezifikation.** Sinnvoll erst, wenn die schreibende API
-  aus 2.2 steht.
+  für den Zustand steht. Das Zustandsformat aus 3.0 beschreibt, was
+  sie schreiben müsste; die Endpunkte selbst fehlen noch.
 - **Konnektoren für technische Nachweise.** Verzeichnisdienst,
   Schwachstellenscanner, Backup-Reports. Der Schritt von der
   Selbstauskunft zur Messung.

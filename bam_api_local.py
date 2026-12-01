@@ -25,6 +25,7 @@ Starten:
 """
 
 import json
+import os
 from pathlib import Path
 from flask import Flask, jsonify, request, send_from_directory, Response
 from flask_cors import CORS
@@ -32,7 +33,29 @@ from flask_cors import CORS
 import bam_export
 
 BASE_DIR = Path(__file__).parent
-DB_PATH = BASE_DIR / "bam_database.json"
+
+# Der Kanon kann woanders liegen als neben diesem Skript.
+#
+# BAM Infrastructure bindet ihn nur lesend unter /app/kanon ein, damit
+# ein Modell-Update nichts mitnimmt, was dem Betreiber gehoert, und
+# setzt BAM_DB. Ohne diese Zeilen laese der Container das Exemplar,
+# das beim Bauen ins Abbild kopiert wurde, und ein Update waere
+# wirkungslos.
+DB_PATH = Path(os.environ.get("BAM_DB") or (BASE_DIR / "bam_database.json"))
+
+# Ordner fuer Zustandsdateien und Exporte, falls gesetzt. Sie werden
+# hier noch nicht beschrieben; die schreibende API steht aus. Die
+# Angaben stehen trotzdem schon hier, damit eine Installation sie
+# einmal setzt und nicht zweimal.
+STATE_DIR = Path(os.environ.get("BAM_STATE_DIR") or (BASE_DIR / "state"))
+EXPORT_DIR = Path(os.environ.get("BAM_EXPORT_DIR") or (BASE_DIR / "export"))
+
+if not DB_PATH.is_file():
+    raise SystemExit(
+        f"Kanon nicht gefunden: {DB_PATH}\n"
+        f"Entweder liegt bam_database.json nicht neben bam_api_local.py, "
+        f"oder BAM_DB zeigt auf die falsche Stelle."
+    )
 
 app = Flask(__name__)
 CORS(app)
@@ -59,6 +82,27 @@ def get_regulations():
 def get_iso27001():
     data = load_db()
     return jsonify(data.get("iso27001_2022", {}))
+
+
+@app.route("/api/v2/deadlines")
+def get_deadlines():
+    """Fristen, Ereigniskatalog und Meldeketten (ab 2.1).
+
+    Zusaetzlich wird die Rueckrichtung erzeugt: `by_bam_id` nennt je
+    Anforderung die Fristen, die sie bemessen. Diese Zuordnung steht
+    bewusst nicht in der Datenbank, sondern wird hier berechnet -
+    zwei gepflegte Richtungen laufen auseinander.
+    """
+    data = load_db()
+    block = dict(data.get("deadlines", {}))
+    if not block:
+        return jsonify({})
+    rueck = {}
+    for d in block.get("items", []):
+        for bid in d.get("applies_to", []):
+            rueck.setdefault(bid, []).append(d["deadline_id"])
+    block["by_bam_id"] = rueck
+    return jsonify(block)
 
 
 @app.route("/api/v2/regulatory-changes")
@@ -234,6 +278,8 @@ def _export(payload):
 
     rows = bam_export.build_rows(data, gaps, only_gaps=only_gaps)
     summary_rows, summary_total = bam_export.build_summary(data, gaps)
+    # Nur die Fristen, die eine der exportierten Anforderungen bemessen.
+    fristen = bam_export.build_deadline_rows(data, rows)
     meta = bam_export.build_meta(
         data,
         organisation=payload.get("organisation", ""),
@@ -244,10 +290,12 @@ def _export(payload):
     if fmt == "csv":
         body = bam_export.to_csv(rows)
     elif fmt == "json":
-        body = bam_export.to_json(rows, meta, summary_rows, summary_total)
+        body = bam_export.to_json(rows, meta, summary_rows, summary_total,
+                                  fristen)
     else:
         try:
-            body = bam_export.to_xlsx(rows, meta, summary_rows, summary_total)
+            body = bam_export.to_xlsx(rows, meta, summary_rows, summary_total,
+                                      fristen)
         except ImportError:
             return jsonify({
                 "error": "xlsx benoetigt openpyxl. Installieren mit: "
@@ -259,6 +307,7 @@ def _export(payload):
     return Response(body, mimetype=MIME[fmt], headers={
         "Content-Disposition": f'attachment; filename="{name}"',
         "X-BAM-Rows": str(len(rows)),
+        "X-BAM-Deadlines": str(len(fristen)),
     })
 
 

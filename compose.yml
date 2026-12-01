@@ -1,18 +1,32 @@
 # Brain-Media Audit Model (BAM) Core
 #
+# Diese Datei genuegt. Es wird nichts geklont und nichts gebaut:
+# Docker laedt das fertige Image aus der GitHub Container Registry.
+#
 #     docker compose up
 #
-# Dashboard und API: http://localhost:5000
+# Danach steht das Dashboard unter http://localhost:5000
+# Beenden mit Strg+C, aufraeumen mit: docker compose down
+#
+# Unter Docker Desktop (Windows, macOS) funktioniert das unveraendert.
+# Wer kein Docker hat oder nicht installieren darf, nimmt die
+# Einzeldatei-Fassung bam-core.html: herunterladen, doppelklicken.
+#
+# Zum Bauen aus dem Quelltext siehe compose.dev.yml.
 
 services:
   bam:
-    build: .
-    image: bam-core:2.0.4
+    image: ghcr.io/brainmediade/bam-core:3.0
     container_name: bam-core
     ports:
+      # Bewusst an 127.0.0.1 gebunden. BAM Core kennt weder
+      # Authentifizierung noch Mandanten und gehoert nicht ungeschuetzt
+      # ins Netz. Wer es im LAN bereitstellen will, liest zuerst
+      # docs/DEPLOYMENT.md.
       - "127.0.0.1:5000:5000"
-    volumes:
-      # Eigenen Modellstand einhaengen, ohne das Image neu zu bauen.
-      # Zeile entfernen, um die im Image enthaltene Fassung zu nutzen.
-      - ./bam_database.json:/app/bam_database.json:ro
     restart: unless-stopped
+
+    # Eigener Modellstand, ohne das Image neu zu bauen: Zeilen
+    # einkommentieren und bam_database.json daneben legen.
+    # volumes:
+    #   - ./bam_database.json:/app/bam_database.json:ro

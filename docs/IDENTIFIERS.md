@@ -34,6 +34,43 @@ einzelnen Buchstaben.
 `CROSS`-Objekte folgen dem Muster `CROSS-<THEMA>-<LFDNR>`, weil sie
 keiner einzelnen Fundstelle zugeordnet sind.
 
+### Fristen (ab 2.1)
+
+Fristen tragen eigene Bezeichner nach dem Muster
+`FRIST-<FRAMEWORK>-<ARTIKELNUMMER><BUCHSTABE>-<SLUG>`, zum Beispiel
+`FRIST-NIS2-023a-FRUEHWARNUNG`. Für sie gilt dieser Text unverändert:
+Sie sind stabil, opak, werden nicht wiederverwendet und nicht gelöscht,
+und sie sind unter derselben Adresse auflösbar wie Objekt-IDs.
+
+Zwei Besonderheiten:
+
+- **Der Buchstabe ist hier auch eine Stufenangabe.** In einer Meldekette
+  steht `a` für die erste Stufe, `b` für die zweite. Wo der Rechtsakt
+  selbst in Buchstaben gegliedert ist, fallen beide zusammen; wo nicht,
+  ist der Buchstabe eine reine Lesehilfe wie der Slug.
+- **Objekte und Fristen teilen sich einen Namensraum.** Beide liegen
+  unter `/id/`, und eine ID wird nur einmal vergeben. `validate_db.py`
+  und `build_ids.py` prüfen das.
+
+Die maßgebliche Reihenfolge einer Kette steht in `deadlines.chains`,
+nicht im Bezeichner. Wer sie aus den Buchstaben liest, liest eine
+Lesehilfe.
+
+### Bezeichner im Zustand (ab 3.0)
+
+Für die Bezeichner in einer Zustandsdatei gilt dieser Text
+**ausdrücklich nicht**, und das ist kein Versehen.
+
+`EV-0001` für einen Nachweis und `INC-2026-004` für einen Vorfall sind
+nur innerhalb ihrer Datei eindeutig. Sie werden nicht zitiert, nicht
+aufgelöst und nicht dauerhaft vergeben, weil sie nichts beschreiben,
+was allgemein gilt. Zwei Organisationen können beide ein `EV-0001`
+führen, und das ist richtig so: Der Nachweis gehört dem Betreiber.
+
+Zugesagt ist nur die Richtung: Eine Zustandsdatei verweist mit
+`bam_id` und `deadline_id` in den Kanon, nie umgekehrt. Der Kanon
+kennt keine Zustandsdatei und wird es nie.
+
 ## 4. Zitierweise
 
 Ein bestimmter Modellstand wird als `BAM:<ID>@<VERSION>` referenziert,
@@ -69,6 +106,12 @@ Wo die Nummer bei einzelnen Objekten ein laufender Zähler statt einer
 Fundstelle ist, bleibt sie nach Abschnitt 3 unverändert. Neu vergebene
 IDs folgen dieser Aufteilung: **Nummernkreis ab 900** für synthetische
 Objekte ohne eigene Fundstelle.
+
+Bei Fristen bezeichnet der Nummernkreis ab 900 dasselbe: eine Frist
+ohne eigene Artikelnummer im europäischen Rechtsakt. Das betrifft vor
+allem die Fristen aus nationalem Recht. `FRIST-NIS2-900-REGISTRIERUNG`
+steht für § 33 Abs. 1 BSIG, nicht für einen Artikel 900 der
+NIS-2-Richtlinie.
 
 ## 8. Fachliche Korrekturen
 

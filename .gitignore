@@ -1,0 +1,10 @@
+# Bauergebnis. Die Einzeldatei entsteht aus bam_dashboard.html und
+# bam_database.json; das Release haengt sie an. Im Repository wuerde
+# sie unbemerkt veralten.
+bam-core.html
+
+# Laufzeit
+state/
+export/
+__pycache__/
+*.pyc

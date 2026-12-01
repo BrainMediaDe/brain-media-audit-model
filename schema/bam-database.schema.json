@@ -1,0 +1,1207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bam.brain-media.de/schema/bam-database.schema.json",
+  "title": "Brain-Media Audit Model (BAM) Core - Datenmodell",
+  "description": "Schema fuer bam_database.json, den Kanon von BAM Core. Er beschreibt den Rechtsakt und nicht den Stand einer Organisation. Fuer den Stand gibt es bam-state.schema.json. Die Zusagen zu den Bezeichnern stehen in docs/IDENTIFIERS.md.",
+  "type": "object",
+  "required": [
+    "version",
+    "released",
+    "schema_version",
+    "regulations",
+    "objects"
+  ],
+  "properties": {
+    "version": {
+      "description": "Modellversion. Bezeichnet den Stand des Datenmodells und ist das, was zitiert wird. Release-Nummern des Repositorys (2.0.x) sind davon unabhaengig.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$"
+    },
+    "released": {
+      "description": "Stand des Datenmodells als ISO-Datum.",
+      "type": "string",
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "_license": {
+      "type": "string"
+    },
+    "_copyright": {
+      "type": "string"
+    },
+    "_publisher": {
+      "type": "string"
+    },
+    "_attribution": {
+      "type": "string"
+    },
+    "_source": {
+      "type": "string"
+    },
+    "_homepage": {
+      "type": "string"
+    },
+    "_doi": {
+      "type": "string"
+    },
+    "regulations": {
+      "description": "Die im Modell gefuehrten Regulierungen. Neue Kuerzel werden hier und in docs/IDENTIFIERS.md ergaenzt.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/regulation"
+      }
+    },
+    "objects": {
+      "description": "Die BAM-Objekte. Jedes zerlegt eine Anforderung in sechs operative Ebenen.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/bamObject"
+      }
+    },
+    "iso27001_2022": {
+      "$ref": "#/$defs/isoCatalogue"
+    },
+    "regulatory_change_management": {
+      "$ref": "#/$defs/rcm"
+    },
+    "deadlines": {
+      "$ref": "#/$defs/deadlines"
+    }
+  },
+  "$defs": {
+    "regulation": {
+      "enum": [
+        "NIS-2",
+        "DORA",
+        "CRA",
+        "EU AI Act",
+        "DSGVO",
+        "CROSS"
+      ]
+    },
+    "bamId": {
+      "description": "Stabiler Bezeichner. Aufbau <REGULIERUNG>-<NUMMER>-<SLUG>, opak im Sinne von docs/IDENTIFIERS.md: Kuerzel, Nummer und Slug sind Lesehilfen, keine Aussage ueber den aktuellen Inhalt.",
+      "type": "string",
+      "pattern": "^(NIS2|DORA|CRA|AIACT|DSGVO|CROSS)-[0-9A-Za-z]+-[A-Z0-9ÄÖÜ-]+$"
+    },
+    "bamObject": {
+      "type": "object",
+      "required": [
+        "bam_id",
+        "regulation",
+        "article",
+        "tags",
+        "cross_refs",
+        "requirement",
+        "gap_check",
+        "remediation",
+        "risk",
+        "control",
+        "evidence",
+        "iso27001_2022_controls"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bam_id": {
+          "$ref": "#/$defs/bamId"
+        },
+        "regulation": {
+          "$ref": "#/$defs/regulation"
+        },
+        "article": {
+          "description": "Fundstelle im Rechtsakt. Darf sich aendern, ohne dass sich die bam_id aendert.",
+          "type": "string",
+          "minLength": 1
+        },
+        "lifecycle": {
+          "description": "Fehlt das Feld, gilt active.",
+          "enum": [
+            "active",
+            "superseded",
+            "withdrawn"
+          ]
+        },
+        "valid_from": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "superseded_by": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bamId"
+          }
+        },
+        "supersedes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bamId"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9äöüß-]+$"
+          }
+        },
+        "cross_refs": {
+          "description": "Menschenlesbare Querverweise. Ab 2.2 tritt cross_ref_ids mit echten Bezeichnern daneben.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requirement": {
+          "type": "object",
+          "required": [
+            "text",
+            "source",
+            "priority"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 10
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            },
+            "priority": {
+              "enum": [
+                "hoch",
+                "mittel",
+                "gering"
+              ]
+            }
+          }
+        },
+        "gap_check": {
+          "type": "object",
+          "required": [
+            "question",
+            "if_yes",
+            "if_no",
+            "if_partial"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "question": {
+              "type": "string",
+              "minLength": 10
+            },
+            "if_yes": {
+              "type": "string",
+              "minLength": 1
+            },
+            "if_no": {
+              "type": "string",
+              "minLength": 1
+            },
+            "if_partial": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "remediation": {
+          "type": "object",
+          "required": [
+            "summary",
+            "steps",
+            "effort",
+            "deadline",
+            "tools"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "summary": {
+              "type": "string",
+              "minLength": 5
+            },
+            "steps": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 5
+              }
+            },
+            "effort": {
+              "enum": [
+                "gering",
+                "mittel",
+                "hoch"
+              ]
+            },
+            "deadline": {
+              "enum": [
+                "sofort",
+                "kurzfristig",
+                "mittelfristig",
+                "langfristig"
+              ]
+            },
+            "tools": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "book_reference": {
+              "type": "object",
+              "required": [
+                "book"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "book": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "chapter": {
+                  "type": "string"
+                }
+              }
+            },
+            "cost_estimate": {
+              "type": "object",
+              "required": [
+                "pt_min",
+                "pt_max"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "pt_min": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "pt_max": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            },
+            "compliance_coverage": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "effort_reduction": {
+              "type": "string"
+            }
+          }
+        },
+        "risk": {
+          "type": "object",
+          "required": [
+            "likelihood",
+            "impact",
+            "score",
+            "description"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "likelihood": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "impact": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "score": {
+              "description": "Summe aus likelihood und impact. Die Gleichheit prueft validate_db.py.",
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 10
+            },
+            "description": {
+              "type": "string",
+              "minLength": 10
+            },
+            "regulatory_fine": {
+              "type": "object",
+              "required": [
+                "basis"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "max_eur": {
+                  "type": [
+                    "number",
+                    "string",
+                    "null"
+                  ]
+                },
+                "max_pct": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "basis": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "control": {
+          "type": "object",
+          "required": [
+            "measure",
+            "priority",
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "measure": {
+              "type": "string",
+              "minLength": 10
+            },
+            "priority": {
+              "enum": [
+                "sofort",
+                "hoch",
+                "mittel",
+                "gering"
+              ]
+            },
+            "type": {
+              "enum": [
+                "organisatorisch",
+                "technisch"
+              ]
+            }
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "required": [
+            "type",
+            "audit_ready"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "minLength": 3
+            },
+            "template": {
+              "type": "string"
+            },
+            "audit_ready": {
+              "type": "boolean"
+            }
+          },
+          "description": "Die Nachweis*vorlage*: welche Art von Nachweis diese Anforderung verlangt. Nicht der Nachweis selbst. Eine Nachweisinstanz mit URI, Pruefsumme und Gueltigkeitszeitraum ist Zustand und steht in der Zustandsdatei. Ein Prueffintervall steht hier bewusst nicht: Fuer die meisten Nachweisarten nennt kein Rechtsakt eines, und wo doch, fuehrt es das Fristenmodell als recurring."
+        },
+        "iso27001_mapping": {
+          "description": "Altfeld. Veraltet ab 2.1 (ausgeliefert mit 3.0) und zur Entfernung mit 3.1 vorgesehen. Massgeblich ist iso27001_2022_controls; dieses Feld liefert nur noch die Abdeckungsangabe und fuehrt teils Controls in der Zaehlung von 2013. Neue Auswertungen sollten es nicht lesen.",
+          "type": "object",
+          "required": [
+            "controls",
+            "coverage"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "controls": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "coverage": {
+              "enum": [
+                "vollständig",
+                "teilweise"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "deprecated": true
+        },
+        "iso27001_2022_controls": {
+          "description": "Massgebliche Zuordnung zum Annex A der Fassung 2022. Themen 5 bis 8.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[5-8]\\.[0-9]{1,2}$"
+          }
+        }
+      },
+      "description": "Eine Anforderung aus einem Rechtsakt, ueber die sechs Ebenen Requirement, Gap-Check, Remediation, Risiko, Control und Nachweisvorlage. Ab 3.0 enthaelt ein Objekt keinen Stand einer Organisation mehr: kein Bewertungsergebnis, keinen Verantwortlichen, kein Zieldatum. Das steht in der Zustandsdatei nach bam-state.schema.json und verweist von dort auf die bam_id."
+    },
+    "isoCatalogue": {
+      "type": "object",
+      "required": [
+        "version",
+        "total_controls",
+        "controls"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "total_controls": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "covered_vollstaendig": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "covered_teilweise": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "coverage_quote": {
+          "type": "string"
+        },
+        "controls": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[5-8]\\.[0-9]{1,2}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "bam_ids": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/bamId"
+                }
+              },
+              "coverage": {
+                "enum": [
+                  "vollständig",
+                  "teilweise",
+                  "keine"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "rcm": {
+      "description": "Regulatory Change Management. Fuer noch nicht entschiedene Verfahren werden keine Anforderungsobjekte angelegt.",
+      "type": "object",
+      "required": [
+        "tracked_initiatives"
+      ],
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "_delta_note": {
+          "type": "string"
+        },
+        "schema_version": {
+          "type": "string"
+        },
+        "last_update": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "status_lifecycle": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tracked_initiatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "change_id",
+              "title",
+              "status",
+              "affected_bam_ids"
+            ],
+            "properties": {
+              "change_id": {
+                "type": "string",
+                "pattern": "^REG-CHANGE-[0-9]{4}-[0-9]{3}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 3
+              },
+              "framework_affected": {
+                "type": "string"
+              },
+              "legal_basis": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "proposal",
+                  "negotiation",
+                  "adopted",
+                  "published",
+                  "effective",
+                  "withdrawn",
+                  "repealed",
+                  "superseded"
+                ]
+              },
+              "current_stage": {
+                "type": "string"
+              },
+              "effective_date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "impact_summary": {
+                "type": "string"
+              },
+              "policy_rule": {
+                "type": "string"
+              },
+              "affected_bam_ids": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/bamId"
+                }
+              },
+              "deltas": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "bam_id",
+                    "change_type",
+                    "human_review_required"
+                  ],
+                  "properties": {
+                    "bam_id": {
+                      "$ref": "#/$defs/bamId"
+                    },
+                    "change_type": {
+                      "enum": [
+                        "deadline",
+                        "scope",
+                        "definition",
+                        "obligation",
+                        "repeal"
+                      ]
+                    },
+                    "requirement_impact": {
+                      "type": "string"
+                    },
+                    "control_impact": {
+                      "type": "string"
+                    },
+                    "evidence_impact": {
+                      "type": "string"
+                    },
+                    "action_required": {
+                      "type": "string"
+                    },
+                    "human_review_required": {
+                      "type": "boolean"
+                    },
+                    "deadline_ref": {
+                      "description": "Frist, die dieser Change-Eintrag verschiebt. Nur bei change_type deadline. Damit widerspricht ein Change-Eintrag der Frist nicht, sondern verweist auf sie.",
+                      "$ref": "#/$defs/deadlineId"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "deadlineId": {
+      "description": "Stabiler Bezeichner einer Frist. Aufbau FRIST-<REGULIERUNG>-<NUMMER>-<SLUG>, opak im selben Sinn wie bam_id (siehe docs/IDENTIFIERS.md). Die Nummer folgt der Fundstelle; ab 900 bezeichnet sie eine Frist ohne eigene Artikelnummer, etwa aus nationalem Recht oder aus einem Aenderungsvorgang.",
+      "type": "string",
+      "pattern": "^FRIST-(NIS2|DORA|CRA|AIACT|DSGVO|CROSS)-[0-9A-Za-z]+-[A-Z0-9ÄÖÜ-]+$"
+    },
+    "deadlineOffset": {
+      "description": "Dauer, nicht Termin. Stunden sind die Einheit der Meldefristen, Monate und Jahre die der Berichts- und Pruefzyklen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unit": {
+          "enum": [
+            "hours",
+            "days",
+            "weeks",
+            "months",
+            "years"
+          ]
+        },
+        "anchor": {
+          "$ref": "#/$defs/deadlineEventKey"
+        }
+      }
+    },
+    "deadlineEventKey": {
+      "description": "Schluessel eines Ereignisses aus deadlines.events.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$"
+    },
+    "deadlineTrigger": {
+      "description": "Startpunkt und Dauer einer ereignisgesteuerten Frist. Ohne offset muss entweder on_request oder qualifier gesetzt sein, weil der Rechtsakt dann keine Zahl nennt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event",
+        "clock"
+      ],
+      "properties": {
+        "event": {
+          "$ref": "#/$defs/deadlineEventKey"
+        },
+        "offset": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/deadlineOffset"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "offset_kind": {
+          "description": "minimum kennzeichnet eine Mindestdauer, die eine Pflicht offen haelt, statt sie zu beenden (CRA Unterstuetzungszeitraum).",
+          "enum": [
+            "deadline",
+            "minimum"
+          ]
+        },
+        "qualifier": {
+          "description": "Wortlaut des Rechtsakts neben der Zahl, etwa unverzueglich. Er verkuerzt die Frist im Einzelfall; die Zahl ist die Obergrenze.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "clock": {
+          "description": "calendar: laufende Stunden ohne Aussetzung. calendar_with_exception: Sonderregeln fuer Wochenenden und Feiertage, wie in den DORA-RTS.",
+          "enum": [
+            "calendar",
+            "calendar_with_exception"
+          ]
+        },
+        "clock_note": {
+          "type": "string"
+        },
+        "on_request": {
+          "description": "Die Frist entsteht erst mit einer Anforderung der Behoerde.",
+          "type": "boolean"
+        },
+        "anchor_of": {
+          "$ref": "#/$defs/deadlineEventKey"
+        },
+        "cap": {
+          "description": "Zweite, gleichzeitig laufende Obergrenze mit eigenem Ereignis. Maßgeblich ist, welche Uhr zuerst ablaeuft.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "event",
+            "offset"
+          ],
+          "properties": {
+            "event": {
+              "$ref": "#/$defs/deadlineEventKey"
+            },
+            "offset": {
+              "$ref": "#/$defs/deadlineOffset"
+            }
+          }
+        },
+        "extension": {
+          "description": "Im Rechtsakt vorgesehene Verlaengerung.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "offset",
+            "condition"
+          ],
+          "properties": {
+            "offset": {
+              "$ref": "#/$defs/deadlineOffset"
+            },
+            "condition": {
+              "type": "string"
+            },
+            "notice_within": {
+              "$ref": "#/$defs/deadlineOffset"
+            }
+          }
+        }
+      }
+    },
+    "deadline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deadline_id",
+        "type",
+        "regulation",
+        "title",
+        "description",
+        "applies_to",
+        "lifecycle",
+        "source"
+      ],
+      "properties": {
+        "deadline_id": {
+          "$ref": "#/$defs/deadlineId"
+        },
+        "type": {
+          "description": "statutory: fester Stichtag. recurring: wiederkehrende Pflicht. event_triggered: startet mit einem Ereignis. derived: selbst gesetztes Zieldatum, im Kanon leer, weil es Zustand einer Organisation ist.",
+          "enum": [
+            "statutory",
+            "recurring",
+            "event_triggered",
+            "derived"
+          ]
+        },
+        "produces_event": {
+          "description": "Ereignis, das mit der Erfuellung dieser Frist entsteht und die naechste Stufe der Kette ankert. Ohne dieses Feld ist eine Kette nicht berechenbar, weil der Anker der Folgestufe nicht aufloesbar ist.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/deadlineEventKey"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "regulation": {
+          "$ref": "#/$defs/regulation"
+        },
+        "article": {
+          "description": "Fundstelle im Rechtsakt, null bei Fristen aus nationalem Recht.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "national_basis": {
+          "description": "Deutsche Umsetzung oder konkretisierender Rechtsakt.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "applies_to": {
+          "description": "BAM-Objekte, deren Pflicht diese Frist bemisst. Die Rueckrichtung wird nicht gefuehrt, sondern beim Laden erzeugt.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/bamId"
+          }
+        },
+        "recipient": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "obligation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "chain_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^KETTE-[A-Z0-9-]+$"
+        },
+        "position": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "alternative_to": {
+          "$ref": "#/$defs/deadlineId"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "exemption": {
+          "type": "string"
+        },
+        "lifecycle": {
+          "enum": [
+            "active",
+            "superseded"
+          ]
+        },
+        "superseded_by": {
+          "$ref": "#/$defs/deadlineId"
+        },
+        "valid_from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verified": {
+          "description": "Datum der Pruefung gegen die Fundstelle.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "date": {
+          "description": "Nur bei type statutory.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "previous_date": {
+          "description": "Vorheriger Stichtag, wenn ein Change-Eintrag die Frist verschoben hat.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "change_ref": {
+          "description": "change_id aus regulatory_change_management. Eine verschobene Frist widerspricht dem Change-Eintrag nicht, sondern verweist auf ihn.",
+          "type": "string"
+        },
+        "status_at_release": {
+          "description": "Stand des Stichtags zum Releasedatum. Anzeigehilfe, kein Zustand einer Organisation.",
+          "enum": [
+            "abgelaufen",
+            "offen"
+          ]
+        },
+        "interval": {
+          "description": "Nur bei type recurring.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "every",
+            "unit",
+            "anchor"
+          ],
+          "properties": {
+            "every": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "unit": {
+              "enum": [
+                "months",
+                "years"
+              ]
+            },
+            "anchor": {
+              "$ref": "#/$defs/deadlineEventKey"
+            }
+          }
+        },
+        "first_due": {
+          "description": "Nur bei type recurring und nur, wenn der erste Termin nicht im Rechtsakt steht.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "determined_by": {
+              "type": "string"
+            },
+            "not_before": {
+              "$ref": "#/$defs/deadlineOffset"
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "trigger": {
+          "$ref": "#/$defs/deadlineTrigger"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "statutory"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "date"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "trigger"
+                  ]
+                },
+                {
+                  "required": [
+                    "interval"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "recurring"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "interval"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "trigger"
+                  ]
+                },
+                {
+                  "required": [
+                    "date"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "event_triggered"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "trigger"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "date"
+                  ]
+                },
+                {
+                  "required": [
+                    "interval"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "chain_id"
+            ],
+            "properties": {
+              "chain_id": {
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "position"
+            ],
+            "properties": {
+              "position": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "deadlines": {
+      "description": "Fristen als eigenstaendige Objekte. Der Block fuehrt den Ereigniskatalog, die Meldeketten und die Fristen selbst. Restlaufzeiten, Zieldaten und Verantwortliche stehen nicht hier, sondern im Zustandsformat.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "events",
+        "chains",
+        "items"
+      ],
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "_type_note": {
+          "type": "object"
+        },
+        "_kanon_note": {
+          "type": "string"
+        },
+        "_cross_note": {
+          "type": "string"
+        },
+        "schema_version": {
+          "type": "string"
+        },
+        "last_update": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "events": {
+          "description": "Startpunkte ereignisgesteuerter Fristen. Einmal benannt, damit dieselbe Kenntniserlangung nicht in mehreren Fristen unterschiedlich heißt.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/deadlineEventKey"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "chains": {
+          "description": "Maßgebliche Reihenfolge einer Meldekette. Die einzelne Frist nennt nur chain_id und position, damit Reihenfolge und Frist nicht an zwei Stellen stehen.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "chain_id",
+              "title",
+              "regulation",
+              "steps"
+            ],
+            "properties": {
+              "chain_id": {
+                "type": "string",
+                "pattern": "^KETTE-[A-Z0-9-]+$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "regulation": {
+                "$ref": "#/$defs/regulation"
+              },
+              "steps": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/deadlineId"
+                }
+              },
+              "kind": {
+                "description": "sequence: Stufen nacheinander. alternatives: eine von mehreren gilt. parallel: mehrere Adressaten gleichzeitig.",
+                "enum": [
+                  "sequence",
+                  "alternatives",
+                  "parallel"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/deadline"
+          }
+        }
+      }
+    }
+  }
+}

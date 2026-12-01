@@ -18,6 +18,717 @@ werden nicht wiederverwendet und nicht gelöscht.
 
 ---
 
+## [3.0] – 2026-11-29
+
+**Modellversion 3.0, Schema 2.0. Die Zustandswende.** Der Kanon
+beschreibt ab dieser Version nur noch den Rechtsakt. Der Stand einer
+Organisation steht in einer eigenen Datei.
+
+Dieses Release enthält außerdem die Modellversion 2.1 und die Releases
+2.0.5 und 2.0.6, die gebaut, aber nie veröffentlicht wurden. Der
+letzte ausgelieferte Stand war 2.0.4. Ihre Einträge stehen unverändert
+weiter unten; die Fristen aus 2.1 bekommen damit keine eigene
+Modellversion und keine eigene DOI.
+
+### Der Bruch: `status` entfällt im Kanon
+
+Bis 2.1 trug jedes der 59 Objekte ein Feld `status` mit den Werten
+`ausstehend`, `in_umsetzung` oder `erfuellt`. **Alle 59 standen auf
+`ausstehend`.** Der Wert trug also keine Information und war trotzdem
+ein Versprechen: Hier kannst du deinen Stand hinterlegen. Wer das tat,
+hatte seine Bewertung in einer Datei, die beim nächsten Modell-Update
+überschrieben wird, und keinen Weg, beides zu verheiraten.
+
+Dazu kommt die Lizenz. Der Kanon steht unter CC BY-SA 4.0 und wird
+zitiert. Eine Bewertung ist nichts, was man weiterlizenziert.
+
+Wer das Feld ausgelesen hat, muss seinen Code ändern. Deshalb eine
+Hauptversion und kein Patch. `build_canon_30.py` führt die Umstellung
+aus und prüft danach, dass kein Zustandsfeld mehr im Kanon steht; die
+Prüfung läuft gegen eine Liste von Feldnamen, damit so etwas nicht beim
+nächsten Mal unbemerkt wieder hineinwächst.
+
+### Neu: das Zustandsformat
+
+`schema/bam-state.schema.json` beschreibt eine Datei je Organisation
+mit fünf Teilen:
+
+| Teil | Inhalt |
+|---|---|
+| `assessments` | Bewertung je `bam_id`, mit Begründung, Verantwortlichem und Zieldatum |
+| `evidence` | Nachweisinstanzen mit URI, Prüfsumme, Gültigkeitszeitraum, Freigabestatus |
+| `deadline_state` | Zustand je Frist, einschließlich des selbst gesetzten Zieldatums |
+| `incidents` | Vorfälle mit den Zeitpunkten ihrer Ereignisse und den tatsächlichen Abgaben |
+| `history` | append-only Protokoll |
+
+Drei Entscheidungen darin sind erklärungsbedürftig, und sie stehen mit
+ihrem Preis in [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md).
+
+**`gap` kennt den Wert `offen`.** Er trennt „noch nicht bewertet" von
+„bewertet und nicht erfüllt". Diese Unterscheidung fehlt in den meisten
+Gap-Analysen, und sie ist der häufigste Grund, warum eine im Audit
+nicht trägt.
+
+**`nicht_anwendbar` verlangt eine Begründung.** Das Schema erzwingt
+mindestens zehn Zeichen. Ein Ausschluss ohne Begründung trägt nicht.
+
+**Die Historie ist append-only.** Einträge werden angefügt, nie
+geändert und nie entfernt. Eine Berichtigung ist ein neuer Eintrag mit
+`action: "correction"`, der auf den berichtigten zeigt; der alte bleibt
+stehen. Eine Historie, aus der man löschen kann, beantwortet die Frage
+eines Prüfers nicht, und zwar auch dann nicht, wenn niemand gelöscht
+hat.
+
+### Neu: der Evidence Layer
+
+Ein Nachweis ist ein eigenes Objekt mit eigener Lebensdauer und kann
+mehrere Anforderungen belegen. Damit gilt „Collect Once. Comply Many."
+auch für den Nachweis und nicht nur für die Anforderung: Im
+Beispiel belegt ein Protokoll der Meldeübung gleichzeitig
+`NIS2-023-MELDUNG`, `NIS2-021b-IR` und `CROSS-INCIDENT-001`.
+
+Der Nachweis wird referenziert, nicht gespeichert. Das Objekt trägt URI
+und Prüfsumme; die Datei bleibt beim Betreiber. Die Prüfsumme ist der
+Teil, der aus einem Verweis einen Nachweis macht: Sie belegt, dass die
+Datei, die heute unter der URI liegt, dieselbe ist, die bewertet
+wurde. Die Anbindung ist generisch über WebDAV vorgesehen und
+funktioniert damit mit Nextcloud, ownCloud, Seafile und SharePoint
+gleichermaßen.
+
+### Verworfen: Prüfintervalle im Kanon
+
+Ein erster Entwurf für 3.0 wollte je Nachweisart ein Intervall in den
+Kanon schreiben, abgeleitet aus dem Text der Nachweisvorlage. Das lief
+und hätte 44 Intervalle gesetzt. Es wurde verworfen, bevor es
+geschrieben wurde: **Für einen Berechtigungsreview nennt kein
+Rechtsakt ein Intervall.** Drei Monate sind verbreitete Praxis, aber
+eine Praxis ist keine Fundstelle, und 44 geschätzte Zahlen in einer
+zitierten Datei wären Erfindung gewesen.
+
+Wo ein Rechtsakt eine Frequenz nennt, führt sie das Fristenmodell
+bereits als `recurring`: DORA Art. 24 Abs. 6, DORA Art. 26 Abs. 1,
+§ 39 Abs. 1 BSIG. Ein Nachweisobjekt mit `interval_basis:
+"rechtsakt"` muss auf eine solche Frist verweisen, und der Validator
+verlangt das. Wer selbst entschieden hat, schreibt
+`eigene_festlegung` und sagt es damit.
+
+### Neu: `validate_state.py`
+
+Prüft eine Zustandsdatei gegen Schema und Kanon. Drei Befunde kann ein
+Schema nicht liefern:
+
+- **Eine Bewertung „ja" ohne Nachweisverweis ist eine Selbstauskunft**
+  und kein prüffähiges Ergebnis.
+- **Ein abgelaufener Nachweis ist eine Lücke**, auch wenn die
+  Bewertung noch steht.
+- **Eine Meldung nach Fristablauf ist ein Befund.** Der Validator
+  rechnet die Frist aus den Ereigniszeitpunkten des Vorfalls und der
+  Fristdefinition des Kanons nach, inklusive der zweiten Uhr bei DORA.
+
+Dazu kommen Formprüfungen, die das Format erst verlässlich machen:
+jede `bam_id`, `deadline_id` und jedes Ereignis muss im Kanon
+existieren, Nachweisverweise müssen auflösen, und die Historie muss
+zeitlich aufsteigen, sonst ist sie nicht append-only.
+
+Monats- und Jahresfristen werden bei der Prüfung auf Verspätung
+als Untergrenze gerechnet (28 Tage je Monat, 365 je Jahr). Gemeldet
+wird nur, was auch danach zu spät ist. Lieber ein Befund zu wenig als
+ein falscher.
+
+### Neu: `examples/bam-state-beispiel.json`
+
+Ein vollständiges, fiktives Beispiel. Es zeigt unter anderem den Fall,
+um den es in 3.0 geht: Ein Vorfall startet zwei Meldeketten mit zwei
+Adressaten, und die Uhren laufen versetzt, weil die Kenntnis des
+Sicherheitsvorfalls und das Bekanntwerden der Datenschutzverletzung
+zweieinhalb Stunden auseinanderliegen.
+
+### Neu: `docs/ENTSCHEIDUNGEN.md`
+
+Sieben Festlegungen, jede mit Grund und Preis. Eine Entscheidung ohne
+Preis ist keine Entscheidung, sondern ein Wunsch. Die Einträge werden
+nicht überschrieben; ändert sich eine Festlegung, bekommt sie einen
+neuen Eintrag.
+
+Die wichtigste: **Der Zustand ist eine Datei, keine Datenbank.**
+Sichern heißt kopieren. Das trägt das Leitziel „für jedermann
+betreibbar" und kostet gleichzeitige Schreibzugriffe. SQLite war der
+erwogene Mittelweg und wurde verworfen, weil es nicht lesbar, nicht
+diff-bar und nicht von Hand zu reparieren ist.
+
+### Geändert: Mandantenfähigkeit wird 3.1
+
+Die Roadmap führte Mandantenfähigkeit als 3.0 und den Instanz-Layer
+als 2.2, setzte aber selbst fest: ohne getrennten Zustand kein
+Mehrbenutzerbetrieb. Die Reihenfolge stand also fest, nur die Nummern
+nicht.
+
+Dazu kommt, dass Mandantenfähigkeit gleichzeitige Schreibzugriffe
+heißt und damit einen anderen Speicher braucht. Beides in eine Version
+zu packen hieße, zwei Brüche in einem Schritt zu machen und keinen
+davon einzeln bewerten zu können.
+
+Die Reihenfolge ist jetzt: 3.1 Mandantenfähigkeit, 3.2 Reporting,
+3.3 Nationale Umsetzungsebene.
+
+### Geändert: Container liest den Kanon aus der Umgebung
+
+`bam_api_local.py` nahm den Kanon bisher immer aus dem eigenen
+Verzeichnis. Das Abbild bringt ein Exemplar mit, also hätte eine
+Installation, die den Kanon von außen einbindet, weiter das
+eingebackene gelesen, und ein Modell-Update wäre wirkungslos
+geblieben. Die Variable `BAM_DB` setzt den Pfad; fehlt die Datei
+dort, bricht der Start mit einer Meldung ab, die sagt warum, statt
+stillschweigend das falsche Exemplar zu nehmen.
+
+Dazu `BAM_STATE_DIR` und `BAM_EXPORT_DIR`. Beide werden noch nicht
+beschrieben, weil die schreibende API aussteht; sie stehen schon da,
+damit eine Installation sie einmal setzt und nicht zweimal.
+
+Das Abbild enthält ab 3.0 außerdem `validate_state.py` und
+`schema/`, und `jsonschema` steht in `requirements.txt`. Eine
+Zustandsdatei, die niemand prüfen kann, ist eine Behauptung.
+
+### Behoben
+
+- **Der Umlautlauf aus 2.0.6 suchte unterscheidend nach Groß- und
+  Kleinschreibung**, deshalb fand er `aenderung`, nicht aber
+  `Aenderung`. Übrig geblieben waren vier Stellen in
+  `regulatory_change_management` und zwei Nachweisvorlagen
+  (`TOM-Uebersicht nach Art. 32`, `Omnibus-Fristen-Uebersicht`). Alle
+  sechs sind korrigiert, und `validate_db.py` prüft das ab jetzt mit.
+  Die Prüfung hat sich sofort bewährt: Sie fand `begruendet` in einem
+  Text, den dieses Release selbst geschrieben hat.
+
+---
+
+## [2.1] – 2026-11-02 (nie ausgeliefert, enthalten in 3.0)
+
+**Modellversion 2.1, Schema 1.2.** Fristen werden eigenständige
+Objekte. Dieses Release fasst außerdem 2.0.5 und 2.0.6 ein, die gebaut,
+aber nie veröffentlicht wurden; der letzte ausgelieferte Stand war
+2.0.4. Ihre Einträge stehen unverändert weiter unten.
+
+### Neu: Fristenmanagement
+
+Der Block `deadlines` führt 31 geprüfte Fristen, 6 Meldeketten und
+einen Katalog von 22 Ereignissen. Jede Frist nennt ihre Fundstelle im
+Feld `source` und das Datum ihrer Prüfung in `verified`.
+
+Vier Typen:
+
+| Typ | Anzahl | Bedeutung |
+|---|---|---|
+| `event_triggered` | 23 | Startet mit einem Ereignis, nicht mit einem Datum |
+| `statutory` | 5 | Fester Stichtag aus dem Rechtsakt |
+| `recurring` | 3 | Wiederkehrende Pflicht mit Intervall und Anker |
+| `derived` | 0 | Selbst gesetztes Zieldatum |
+
+**`derived` bleibt im Kanon leer, und das ist eine Festlegung.** Ein
+Zieldatum beschreibt eine Organisation, nicht einen Rechtsakt. Es
+gehört in das Zustandsformat aus 2.2. Der Typ ist dokumentiert, damit
+das Zustandsformat darauf verweisen kann.
+
+### Warum Fristen eigene Objekte sind
+
+Eine Meldefrist lässt sich nicht als Datum an einer Anforderung
+hinterlegen, weil sie keines hat. Sie hat einen Startpunkt und eine
+Dauer. `NIS2-023-MELDUNG` könnte im Feld `deadline` nicht „24 Stunden"
+stehen haben, ohne die Frage offenzulassen: ab wann.
+
+Deshalb benennt der Ereigniskatalog die Startpunkte einmal zentral.
+`kenntnis_sicherheitsvorfall` heißt in allen vier NIS-2-Stufen gleich,
+und `abgabe_meldung_nis2` ist der Anker, den die 72-Stunden-Meldung
+erzeugt und an dem die Abschlussmeldung hängt. Damit wird aus der Kette
+ein Ablauf, der sich rechnen lässt, statt einer Liste von Zahlen.
+
+### Zwei Uhren gleichzeitig
+
+Der schwierigste Fall im Modell ist DORA. Die Erstmeldung ist spätestens
+4 Stunden nach der **Einstufung** als schwerwiegend fällig, zugleich
+spätestens 24 Stunden nach **Kenntnis** des Vorfalls. Das sind zwei
+Fristen mit zwei verschiedenen Startpunkten, und maßgeblich ist, welche
+zuerst abläuft.
+
+Das Feld `trigger.cap` bildet diese zweite Uhr ab. Wer die Einstufung
+hinauszögert, gewinnt dadurch keine Zeit: Ab einer Einstufung mehr als
+20 Stunden nach Kenntnis bindet die Obergrenze.
+
+### Kopplung an das Regulatory Change Management
+
+Die beiden Hochrisiko-Stichtage des EU AI Act tragen `previous_date`
+und `change_ref`. Der Omnibus-Eintrag `REG-CHANGE-2026-001` verschiebt
+die Frist damit, statt ihr zu widersprechen; umgekehrt verweisen die
+Deltas mit `change_type: "deadline"` über das neue Feld `deadline_ref`
+auf die verschobene Frist.
+
+### Neu im Dashboard: die Meldeuhr
+
+Der Reiter **Fristen** zeigt nicht zuerst eine Liste, sondern eine Uhr.
+Man trägt ein, wann die Ereignisse eingetreten sind, und bekommt die
+Kette mit absoluten Zeitpunkten und Restlaufzeit. Für jedes Ereignis,
+das eine Kette startet, gibt es ein eigenes Feld; bei DORA sind das
+zwei.
+
+Stufen, die an einer eigenen Meldung hängen, werden auf die
+spätestmögliche Abgabe der vorherigen Stufe gerechnet. Diese Annahme
+steht unter der Berechnung, statt sie zu verschweigen.
+
+Die Rechnung läuft im Browser. In der Einzeldatei ebenso, dort ohne
+jede Netzanfrage.
+
+### Neu im Export
+
+- Spalte **Fristen** je Anforderung, mit den Frist-IDs, die sie bemessen
+  (23 statt 22 Spalten)
+- Eigenes Arbeitsblatt **Fristen** in der XLSX mit 15 Spalten
+- Eigener Block `fristen` im JSON
+- Einzeldatei: zweite CSV `bam-fristen-<datum>.csv`
+
+Die Fristen eines Exports sind auf den Umfang begrenzt, und zwar
+zweifach: Eine Frist kommt nur mit, wenn sie eine der exportierten
+Anforderungen bemisst **und** ihre eigene Regulierung im Export
+vorkommt. Ohne die zweite Bedingung brächte `CROSS-INCIDENT-001` die
+DORA-Fristen in ein Arbeitspapier über NIS-2 und DSGVO, und das
+behauptete eine Betroffenheit, die nicht im Umfang steht.
+
+### Neu: Fristen in der RAG-Anbindung
+
+`bam_rag.py` lud bisher nur `objects`. Der System-Prompt verlangte
+„Nenne Bußgeldrahmen und Fristen wenn relevant" — die Fristen standen
+aber gar nicht im Kontext. Auf „wann muss ich melden" hätte das Modell
+aus dem Umfeld geantwortet, und das ist genau das, was die Regel
+„Keine Erfindungen" verhindern soll.
+
+Fristen werden jetzt mitgeladen und in einem eigenen Kontextabschnitt
+übergeben. Ausgewählt wird nach Einheiten: eine Meldekette ganz oder
+gar nicht. Eine halbe Kette ist schlimmer als keine, weil das Modell
+dann die Frist nennt, die es sieht, und die kürzere verschweigt.
+
+Zwei Wege führen zur Auswahl, weil beide allein zu wenig finden: über
+`applies_to` von den gefundenen Anforderungen her, und direkt im Text
+der Frist. Auf „wann muss ich melden" passt der Text der Frist, nicht
+der Text der Anforderung.
+
+Dabei fiel die Stichwortsuche selbst auf. Sie arbeitet auf
+Teilzeichenketten, und deutsche Flexion greift daneben:
+„registrieren" steckt nicht in „Registrierung". Stichworte werden
+jetzt auf sechs Zeichen gekürzt, und eine Stoppwortliste hält Wörter
+wie „eine" draußen, die länger als drei Zeichen sind und trotzdem
+nichts unterscheiden. Für den produktiven Einsatz bleibt die Empfehlung
+im Modul bestehen: durch Embeddings ersetzen.
+
+Behoben nebenbei: Die Bußgeldzeile stürzte ab, sobald ein Objekt
+keinen numerischen Betrag führte. `'?'` lässt sich nicht mit
+Tausendertrennzeichen formatieren. Heute führen alle 59 Objekte einen
+Betrag, deshalb war der Fehler nie sichtbar.
+
+### Neu: `/api/v2/deadlines`
+
+Liefert den Fristenblock und zusätzlich `by_bam_id`, die Rückrichtung
+Anforderung → Fristen. Diese Zuordnung steht bewusst nicht in der
+Datenbank, sondern wird berechnet. Zwei gepflegte Richtungen laufen
+auseinander, und genau das ist beim ISO-Katalog passiert.
+
+### Entschieden: die ISO-Felder
+
+Die Roadmap hatte diesen Punkt für eine Modellversion vorgemerkt, weil
+das Datenmodell drei Felder für dieselbe Sache führte.
+
+**`iso27001_2022.controls[].bam_ids` wird ab 2.1 erzeugt, nicht
+gepflegt.** `build_iso_index.py` baut die Verweise aus den Objekten;
+`validate_db.py` meldet eine Abweichung ab sofort als Fehler und nicht
+mehr als Hinweis. Die 13 Controls, bei denen Katalog und Objekte
+auseinanderliefen, sind damit erledigt, und zwar dauerhaft. Alle 93
+Controls tragen jetzt mindestens einen Verweis.
+
+**`iso27001_mapping` bleibt und ist als veraltet gekennzeichnet.** Das
+Schema führt es mit `deprecated: true`. Entfernt wird es mit 2.2. Ein
+Feld zu entfernen trifft Außenstehende; die Ankündigung gehört eine
+Version vor die Entfernung.
+
+### Geändert: Bezeichner
+
+Die sechs Umbenennungen aus dem ID-Freeze sind angewandt:
+
+| vorher | jetzt |
+|---|---|
+| `CRA-001-SECURITY-BY-DESIGN` | `CRA-001a-SECURITY-BY-DESIGN` |
+| `CRA-002-CVD` | `CRA-002c-CVD` |
+| `NIS2-021-NETZSEGMENTIERUNG` | `NIS2-901-NETZSEGMENTIERUNG` |
+| `NIS2-090-UMSETZUNGSPLAN` | `NIS2-900-UMSETZUNGSPLAN` |
+| `AIACT-090-OMNIBUS-FRIST` | `AIACT-900-OMNIBUS-FRIST` |
+| `CROSS-INVENTAR` | `CROSS-INVENTAR-001` |
+
+Fristen-IDs folgen demselben Muster und denselben Zusagen:
+`FRIST-<REGULIERUNG>-<NUMMER><BUCHSTABE>-<SLUG>`, opak, nicht
+wiederverwendet. Die Nummer folgt der Fundstelle; ab 900 bezeichnet sie
+eine Frist ohne eigene Artikelnummer, etwa aus dem BSIG.
+
+### Geprüfte Fundstellen
+
+Jede Frist ist gegen den Rechtstext oder eine amtliche Fundstelle
+geprüft, nicht aus dem Gedächtnis geschrieben. Dabei fiel unter
+anderem auf, dass DORA Art. 25 entgegen verbreiteter Darstellung
+**kein** Testintervall nennt; die Jahresfrequenz steht in Art. 24
+Abs. 6 und gilt nur für Finanzunternehmen, die keine Kleinstunternehmen
+sind.
+
+| Quelle | Geprüft |
+|---|---|
+| § 32, § 33, § 39 BSIG | gesetze-im-internet.de, buzer.de |
+| DORA Art. 19, 24, 25, 26 + Del. VO (EU) 2025/301 | springlex.eu, regulation-dora.eu |
+| CRA Art. 13 Abs. 8, Art. 14, Art. 16 | gesetze.legal, cyber-regulierung.de |
+| EU AI Act Art. 73 Abs. 2–4 und 10 | activemind.legal |
+| DSGVO Art. 12 Abs. 3, Art. 33, Art. 34 | Verordnungstext |
+
+### Behoben
+
+- **`build_deadlines.py` war beim zweiten Lauf nicht wiederholbar.**
+  Der neue Block wurde hinter `regulatory_change_management`
+  eingesetzt, danach überschrieb der vorhandene `deadlines`-Schlüssel
+  ihn wieder, weil er in der Schlüsselreihenfolge dahinter steht. Der
+  Builder überspringt den alten Schlüssel jetzt.
+- **Eine CSV mit zwei Tabellen ist keine CSV.** Ein erster Entwurf
+  hängte die Fristen an dieselbe Datei an. Jeder Parser liest den
+  zweiten Kopf als Datenzeile der ersten Tabelle. Die Fristen kommen
+  jetzt als eigene Datei.
+- **Der Umlautlauf aus 2.0.6 suchte unterscheidend nach Groß- und
+  Kleinschreibung.** Deshalb fand er `aenderung`, nicht aber
+  `Aenderung`. Übrig geblieben waren vier Stellen in
+  `regulatory_change_management` und zwei Nachweisvorlagen
+  (`TOM-Uebersicht nach Art. 32`, `Omnibus-Fristen-Uebersicht`). Alle
+  sechs sind korrigiert.
+- **`validate_db.py` prüft das ab 2.1 mit.** `check_umlaute` meldet
+  mögliche ASCII-Umschriften als Fehler, unabhängig von der
+  Schreibung. Wörter, in denen ae, oe oder ue zu Recht stehen
+  („aufbauen", „Quellcode", „Steuerung"), stehen in einer Liste;
+  Wörter, die bereits einen Umlaut tragen, werden übersprungen, weil
+  eine Umschrift nie einen trägt. Auf ß wird bewusst nicht geprüft:
+  „Prozess", „Asset", „muss" und „dass" sind zu häufig, als dass die
+  Prüfung noch etwas aussagen würde.
+
+### Mitzuentscheiden bleibt
+
+`CROSS-BCM-001` führt im Feld `article` weiterhin „ISO 27001 A.17", eine
+Nummer aus der Zählung von 2013. Nach `docs/IDENTIFIERS.md` Abschnitt 8
+wäre das eine fachliche Korrektur am Feld, nicht an der ID.
+
+---
+
+## [2.0.6] – 2026-10-16 (nie ausgeliefert, enthalten in 3.0)
+
+Modellversion unverändert 2.0. Das Datenmodell wurde nicht angefasst.
+Dieses Release betrifft die Frage, wie BAM Core zum Anwender kommt,
+und behebt zwei Fehler in der Referenzimplementierung.
+
+### Behoben: ISO-Ansicht zeigte die Zählung von 2013
+
+Mit 2.0.5 wurden Export und Compliance Trace auf
+`iso27001_2022_controls` umgestellt, weil das Altfeld
+`iso27001_mapping.controls` nur halb auf die Fassung 2022 migriert ist.
+**Die ISO-Ansicht im Dashboard wurde dabei übersehen.** Sie las das
+Altfeld weiter.
+
+Die Folge war deutlicher als beim Export: Unter der Überschrift
+„ISO 27001:2022 Annex A" standen **73 Nummern, die sämtlich aus der
+Zählung von 2013 stammten** (A.12.4.1 statt 8.15). Keine davon existiert
+im Annex A der Fassung 2022. Die Kachel meldete eine Abdeckung von
+73 von 93 Controls; tatsächlich sind alle 93 zugeordnet.
+
+Die Ansicht liest jetzt `iso27001_2022_controls` der Objekte. Aus dem
+Katalog `iso27001_2022` kommen Titel und Abdeckungsgrad, was dort auch
+gepflegt ist.
+
+### Behoben: Dashboard war an Port 5000 gebunden
+
+`API_BASE` zeigte bei jedem Aufruf über `localhost` fest auf
+`http://localhost:5000`. Wer den Container auf einem anderen Port
+betrieb, bekam ein leeres Dashboard ohne verwertbare Fehlermeldung. Die
+Adresse ist jetzt relativ, sobald die Seite von einem Server kommt. Nur
+beim Öffnen per `file://` bleibt der Rückfall auf Port 5000, und für
+diesen Fall gibt es ab sofort die Einzeldatei.
+
+### Neu: ISO-Controls als Einstieg
+
+In der ISO-Ansicht lässt sich ankreuzen, welche Annex-A-Controls das
+eigene ISMS bereits umsetzt. Daraus belegt BAM die daran hängenden
+Prüffragen vor.
+
+Das ist der praktische Teil von „Collect Once. Comply Many.": Wer nach
+ISO 27001 zertifiziert ist, fängt die Gap-Analyse nicht bei null an.
+
+- Die Vorbelegung setzt **immer auf „teilweise erfüllt" und nie auf
+  „erfüllt"**. Ein ISO-Control ist ein starkes Indiz, aber selten
+  deckungsgleich mit der regulatorischen Anforderung. Die Bewertung
+  bleibt beim Anwender.
+- Bereits beantwortete Prüffragen werden nicht überschrieben.
+- Die Auswahl überdauert im Browser und steht in der Zustandsdatei.
+
+### Behoben: Umlaute als ae, oe und ue in den Anforderungstexten
+
+197 Textstellen in 15 der 59 Objekte trugen die ASCII-Umschrift statt
+der Umlaute: „Verarbeitungstaetigkeiten", „regelmaessig (jaehrlich)",
+„Pruefprozess fuer", „Bussgeldrahmen". Sichtbar war das überall, wo die
+Texte hingehen: im Dashboard, im Export und auf Compliance Trace.
+
+`fix_umlaute.py` setzt das um und ist absichtlich kein Suchen und
+Ersetzen. Die Folgen ae, oe, ue und ss stehen im Deutschen sehr oft zu
+Recht dort; „Prozess", „Asset", „neue", „Steuerung", „aktuell",
+„Klasse" und „Voraussetzung" dürfen nicht angefasst werden. Das Skript
+maskiert deshalb zuerst eine Liste geschützter Wortbestandteile,
+behandelt die wenigen ß-Fälle einzeln und ersetzt erst danach.
+
+Anschließend prüft es sein eigenes Ergebnis: Ein Umlaut neben bestimmten
+Vokalen oder ein q ohne folgendes u weist auf eine falsche Ersetzung hin,
+und das Skript bricht dann ab, statt die Datei zu schreiben. Beim Bauen
+der Liste hat genau das sechs Fehler gefunden, darunter
+„Speicherdauer" → „Speicherdaür" und „Quellcode" → „Qüllcode".
+
+Nebenbei fiel ein Tippfehler in den Quelldaten auf: `gepruefr` statt
+`geprueft`. Ebenfalls korrigiert.
+
+Die Bezeichner sind nicht betroffen, die Struktur ist unverändert, und
+`validate_db.py` läuft ohne Beanstandung. Bestehende Zitate und
+Bewertungen bleiben gültig.
+
+### Neu: Hinweis auf eine Unstimmigkeit im Datenmodell
+
+`validate_db.py` vergleicht jetzt beide Richtungen der ISO-Zuordnung.
+Bei 13 von 93 Controls nennt der Katalog `iso27001_2022.controls`
+weniger BAM-Objekte, als die Objekte selbst über
+`iso27001_2022_controls` beanspruchen; betroffen sind überwiegend
+DSGVO-Objekte. Der Katalog ist also unvollständig, nicht falsch.
+
+Das ist bewusst ein Hinweis und kein Fehler, und die Daten wurden nicht
+angefasst. Welche Richtung gepflegt wird, ist eine Entscheidung für 2.1,
+zusammen mit der Frage, ob `iso27001_mapping` entfällt.
+
+### Neu: Einzeldatei-Fassung
+
+`bam-core.html` ist eine autarke HTML-Datei von rund 350 kB:
+herunterladen, doppelklicken, arbeiten. Kein Server, keine
+Installation, keine Administratorrechte, keine Netzanfrage. Das
+Datenmodell, die Schriften und die gesamte Logik stecken in der Datei.
+
+Der Hintergrund ist eine Beobachtung, keine technische: Ein
+Informationssicherheitsbeauftragter in einem Stadtwerk oder einer
+Klinik bekommt auf einem verwalteten Rechner weder Python noch Docker
+installiert. Für ihn war BAM Core bisher nicht erreichbar.
+
+- `build_single.py` erzeugt die Datei aus `bam_dashboard.html` und
+  `bam_database.json`. Das Skript arbeitet mit verankerten
+  Ersetzungen und bricht ab, wenn eine Verankerung nicht genau einmal
+  passt; eine Änderung am Dashboard fällt damit beim Bauen auf und
+  nicht beim Anwender.
+- `fonts/` enthält DM Sans und DM Mono unter der SIL Open Font
+  License 1.1. Sie werden eingebettet, damit die Datei auch in
+  abgeschotteten Netzen richtig aussieht.
+- Der Export entsteht im Browser und hat **dieselben 22 Spalten** wie
+  der Export der Server-Fassung. Nur die XLSX-Mappe entfällt, weil sie
+  openpyxl auf der Serverseite braucht; CSV öffnet in Excel, der
+  PDF-Bericht entsteht wie bisher über den Druckdialog.
+
+### Neu: Betroffenheits-Check beim ersten Öffnen
+
+Statt 59 Objekte über fünf Regulierungen zu zeigen, fragt die
+Einzeldatei zuerst, was überhaupt zutrifft. Ein Handwerksbetrieb sah
+bisher neun DORA-Objekte, die ihn nichts angehen.
+
+Acht Fragen, dann ein Vorschlag für den Umfang, den der Anwender
+ändern kann. **Fragen und Bewertungslogik stammen aus dem
+Compliance-Stresstest auf brain-media.de**, damit beide Werkzeuge
+nicht auseinanderlaufen.
+
+Angepasst wurde dreierlei:
+
+- Die Fragen zum Cyber Solidarity Act und zu ISO 42001 entfallen, weil
+  es dazu keine BAM-Objekte gibt. Eine Antwort ohne Folge kostet nur
+  Zeit.
+- Eine Frage zu personenbezogenen Daten kommt hinzu, denn die DSGVO
+  fehlt im Stresstest.
+- **„Unsicher" wird anders gewertet.** Der Stresstest behandelt es wie
+  „Nein". Hier entscheidet die Antwort nur darüber, ob Objekte
+  eingeblendet werden, und da ist Einblenden die sichere Richtung: eine
+  unsichere Antwort hebt „gering" auf „prüfen empfohlen". Das Ergebnis
+  sagt, wo das geschehen ist, und nur dann.
+
+Wer den Check nicht braucht, überspringt ihn und wählt direkt aus. Über
+„Umfang" in der Kopfzeile geht es später direkt zur Auswahl.
+
+Übergreifende Objekte kommen hinzu, sobald zwei Regulierungen gewählt
+sind, weil sie erst dann etwas beschreiben. Der Umfang wirkt überall
+gleichzeitig, auch im Export und in der ISO-Ansicht. Ausgeblendete
+Objekte sind nicht gelöscht, und ihre BAM-IDs bleiben unter
+`bam.brain-media.de` auflösbar.
+
+### Neu: Zustandsdatei
+
+Der Bewertungsstand lässt sich als `.bam.json` sichern und wieder
+laden. Das Format ist flach, lesbar und trägt die Modellversion, den
+Umfang, die Bewertungen, die angekreuzten ISO-Controls und den
+Score-Verlauf.
+
+Damit ist der Stand nicht mehr an einen Browser gebunden: er lässt
+sich sichern, versionieren, einem Prüfer geben und zwischen
+Einzeldatei und Container austauschen. Auf die Frage, wo die Daten
+liegen, gibt es eine Antwort, die jeder Datenschutzbeauftragte
+akzeptiert, nämlich in einer Datei auf dem eigenen Rechner.
+
+Beim Laden werden abweichende Modellversionen und unbekannte BAM-IDs
+benannt statt stillschweigend übergangen. Der Score-Verlauf wird
+zusätzlich gefiltert: Weil er nun aus einer fremden Datei stammen kann,
+werden Einträge ohne auswertbaren Score übersprungen, statt das
+Diagramm mit NaN-Koordinaten unbrauchbar zu machen.
+
+Dieses Format ist der Entwurf dessen, was mit 2.2 das dokumentierte
+Zustandsformat wird. Siehe dazu die geänderte Roadmap: Der Zustand
+wird ein Dateiformat und kein Datenbankschema.
+
+### Geändert: Docker ohne Klonen und ohne Bauen
+
+`compose.yml` lädt jetzt das fertige Image aus der GitHub Container
+Registry, statt es aus dem Quelltext zu bauen. Damit genügt eine
+einzige Datei:
+
+```
+docker compose up
+```
+
+Oder ganz ohne Datei:
+
+```
+docker run -p 127.0.0.1:5000:5000 ghcr.io/brainmediade/bam-core:2.0.6
+```
+
+- Das Volume für `bam_database.json` ist nicht mehr voreingestellt,
+  weil es eine Datei neben `compose.yml` voraussetzte. Es steht
+  auskommentiert bereit.
+- `compose.dev.yml` baut aus dem Quelltext, für die Weiterentwicklung.
+- `.github/workflows/release.yml` veröffentlicht das Image beim Setzen
+  eines Tags für `linux/amd64` **und** `linux/arm64`. Ohne arm64
+  müsste Docker Desktop auf Apple Silicon emulieren.
+- Derselbe Lauf baut die Einzeldatei, prüft vorher das Datenmodell und
+  hängt `bam-core.html` an das Release. Eine fehlerhafte Datenbasis
+  darf nicht als Einzeldatei ausgeliefert werden, denn dort fällt sie
+  niemandem mehr auf.
+
+Die Portbindung bleibt auf `127.0.0.1`. BAM Core 2.0.x kennt weder
+Authentifizierung noch Mandanten und gehört nicht ungeschützt ins Netz.
+
+### Drei Lieferformen, ein Modell
+
+| Form | Für wen | Aufwand |
+|---|---|---|
+| `bam-core.html` | alle, auch ohne Installationsrechte | Doppelklick |
+| Container | IT-Abteilungen, mehrere Nutzer an einem Server | ein Befehl |
+| API und Daten-URLs | wer BAM einbaut | Entwicklerarbeit |
+
+Alle drei lesen dasselbe `bam_database.json` und erzeugen dieselben 22
+Spalten. Die Zustandsdatei ist zwischen ihnen austauschbar.
+
+---
+
+## [2.0.5] – 2026-10-15 (nie ausgeliefert, enthalten in 3.0)
+
+Modellversion unverändert 2.0, der Modellstand rückt auf 2026-10-15. Die
+Bezeichner sind nicht betroffen, bestehende Zitate bleiben gültig.
+
+### Behoben: ISO-27001-Zuordnung zeigte teils die Zählung von 2013
+
+Das Datenmodell führt zwei Felder nebeneinander. `iso27001_mapping.controls`
+ist nur halb auf ISO/IEC 27001:2022 migriert: 35 Objekte tragen dort noch die
+Annex-A-Nummern von 2013 (A.12.4.1, A.15.1.1), 30 die der Fassung 2022, bei
+sechs steht beides im selben Objekt. Das Feld `iso27001_2022_controls` ist
+dagegen bei allen 59 Objekten sauber in der Zählung 2022 gefüllt.
+
+Export und Compliance Trace haben bis einschließlich 2.0.4 das Altfeld gelesen
+und als „ISO 27001:2022" beschriftet. Beide greifen jetzt auf
+`iso27001_2022_controls` zu; `iso27001_mapping` liefert nur noch die
+Abdeckungsangabe.
+
+- `bam_export.py` und `build_ids.py` auf das maßgebliche Feld umgestellt.
+- Neue Spalte **ISO-Abdeckung** im Arbeitspapier, damit vollständige und
+  teilweise Abdeckung unterscheidbar bleiben. Der Export hat damit 22 Spalten.
+- `iso27001_mapping` bleibt vorerst erhalten und ist im Schema als Altfeld
+  gekennzeichnet. Ob es entfällt, wird mit 2.1 entschieden; ein Feld zu
+  entfernen trifft Außenstehende.
+
+### Behoben: uneinheitliche Schreibweisen im Datenmodell
+
+- `DSGVO-037-DSB` führte den Aufwand als `niedrig` statt `gering`.
+- Sechs Objekte schrieben die Abdeckung als `vollstaendig` ohne Umlaut.
+
+Beide Werte sind jetzt im Schema als Aufzählung festgelegt und können nicht
+erneut auseinanderlaufen.
+
+### Neu: JSON Schema und CI-Prüfung
+
+- `schema/bam-database.schema.json` beschreibt das Datenmodell vollständig,
+  einschließlich der zulässigen Werte, des ID-Musters und der Lebenszyklusfelder.
+- `validate_db.py` prüft gegen das Schema und zusätzlich die Regeln, die ein
+  Schema nicht ausdrücken kann: Eindeutigkeit der Bezeichner, Zusammenhang von
+  Präfix und Regulierung, `score` gleich `likelihood` plus `impact`,
+  Auflösbarkeit aller Verweise aus ISO-Katalog und Regulatory Change Management.
+- `.github/workflows/validate.yml` führt beides bei jeder Änderung an Daten,
+  Schema oder Prüfskript aus und erzeugt Compliance Trace probeweise.
+
+Damit sind die Zusagen aus `docs/IDENTIFIERS.md` maschinell durchgesetzt. Ein
+Schema, das nicht erzwungen wird, ist nach wenigen Monaten falsch.
+
+`jsonschema` ist optional. Fehlt das Paket, laufen die semantischen Prüfungen
+weiter und das Skript sagt, was übersprungen wurde.
+
+### Neu: versionierte Daten-URLs
+
+`build_ids.py` legt zusätzlich an:
+
+| Adresse | Inhalt |
+|---|---|
+| `/data/index.json` | Verzeichnis der verfügbaren Modellversionen |
+| `/data/2.0/bam_database.json` | Das Modell in genau diesem Stand |
+| `/data/2.0/bam-database.schema.json` | Das zugehörige Schema |
+| `/data/latest/…` | Verweis auf den aktuellen Stand |
+
+Damit kann ein fremdes System BAM beziehen, ohne das Repository anzufassen,
+und sich auf eine Version festlegen.
+
+### Behoben: falsche Fundstellen bei DORA und EU AI Act
+
+Sechs Objekte verwiesen auf Artikel, die etwas anderes regeln als das Objekt
+beschreibt. Nach `docs/IDENTIFIERS.md` ändern sich dabei nur die Felder
+`article` und `requirement.source`; die Bezeichner bleiben unverändert, und
+bestehende Bewertungen bleiben gültig.
+
+| Objekt | bisher | jetzt | Grund |
+|---|---|---|---|
+| `DORA-018-MELDUNG` | Art. 17-18 | **Art. 19-20** | Die Meldung schwerwiegender Vorfälle steht in Art. 19, die Harmonisierung von Inhalt und Vorlagen in Art. 20. Art. 18 ist die Klassifizierung. |
+| `DORA-026-DRITTPARTEI` | Art. 26-28 | **Art. 28-30** | Art. 26 ist das erweiterte Testen mittels TLPT. Das Drittparteienkapitel beginnt bei Art. 28, die Vertragsbestimmungen stehen in Art. 30. |
+| `DORA-030-REGISTER` | Art. 28-30 | **Art. 28 Abs. 3** | Die Pflicht zum Informationsregister steht dort. Die Überschneidung mit `DORA-026-DRITTPARTEI` entfällt damit. |
+| `AIACT-062-MELDUNG` | Art. 62 + Art. 74 | **Art. 73** | Art. 62 regelt Maßnahmen für KMU und Start-ups. Die Meldung schwerwiegender Vorfälle steht in Art. 73. |
+| `CROSS-INCIDENT-001` | … DORA Art. 17-18 … AI Act Art. 62 | **… DORA Art. 19-20 … AI Act Art. 73** | Dieselben beiden Fehler in der zusammengesetzten Fundstelle. |
+| `CROSS-LIEFERKETTE-001` | … DORA Art. 26-28 … | **… DORA Art. 28-30 …** | wie bei `DORA-026-DRITTPARTEI`. |
+
+Zusätzlich zeigten die Querverweise in `NIS2-023-MELDUNG` und
+`AIACT-062-MELDUNG` auf DORA Art. 17, also auf den Behandlungsprozess statt
+auf die Meldepflicht. Beide verweisen jetzt auf Art. 19.
+
+`DORA-024-TESTS` mit Art. 24-26 wurde mitgeprüft und ist korrekt.
+
+### Offen
+
+- **`DORA-017-KLASSIFIZIERUNG`** behält Art. 17-18. Die Fundstelle trägt, weil
+  das Objekt Behandlungsprozess und Klassifizierung abdeckt. Der
+  Anforderungstext greift mit „strukturierte Meldepflichten mit definierten
+  Fristen" allerdings auf Art. 19 vor, was zum Nachbarobjekt gehört.
+- **`AIACT-062-MELDUNG`** nennt im Anforderungstext die *Betreiber*, Art. 73
+  verpflichtet jedoch die *Anbieter*. Die Betreiberseite ist in Art. 26
+  geregelt. Zu entscheiden ist, ob der Text auf Anbieter umgestellt oder die
+  Fundstelle um den einschlägigen Absatz aus Art. 26 ergänzt wird.
+
+
+---
+
 ## [2.0.4] – 2026-10-07
 
 Modellversion unverändert 2.0. Das Datenmodell wurde nicht angefasst.
@@ -160,18 +871,9 @@ bezieht sich auf Art. 21 Abs. 2 insgesamt.
 
 ### Zu prüfen
 
-Bei vier Objekten steht eine fachliche Prüfung der Fundstelle im Feld
-`article` aus. Die IDs sind davon nicht betroffen und ändern sich auch
-dann nicht, wenn die Angabe korrigiert wird.
-
-- `AIACT-062-MELDUNG`
-- `DORA-017-KLASSIFIZIERUNG`
-- `DORA-018-MELDUNG`
-- `DORA-026-DRITTPARTEI` und `DORA-030-REGISTER`
-
-Offen ist außerdem die Vereinheitlichung der Control-Nummern in
-`iso27001_mapping`: Ein Teil der Zuordnungen verwendet die Annex-A-
-Nummerierung aus ISO/IEC 27001:2013, ein Teil die aus der Fassung 2022.
+Bei vier Objekten stand eine fachliche Prüfung der Fundstelle im Feld
+`article` aus, dazu die Vereinheitlichung der Control-Nummern in
+`iso27001_mapping`. Beides ist mit 2.0.5 erledigt.
 
 ---
 

@@ -133,6 +133,35 @@ tr:hover td{background:rgba(0,0,0,.01);}
 .iso-chip.full{background:var(--green-lt);border-color:rgba(15,122,78,.3);color:var(--green);}
 .iso-chip.part{background:var(--blue-lt);border-color:rgba(34,81,245,.2);color:var(--blue2);}
 
+/* ── ISO-Controls ankreuzen (ab 2.0.6) ─────────────────────────── */
+.iso-sec{font-family:var(--mono);font-size:10px;letter-spacing:.11em;
+  text-transform:uppercase;color:var(--muted);margin:22px 0 8px;
+  padding-bottom:6px;border-bottom:1px solid var(--border)}
+.iso-sec:first-child{margin-top:4px}
+.iso-row{display:flex;align-items:flex-start;gap:12px;padding:9px 10px;
+  border-radius:7px;cursor:pointer;border:1px solid transparent}
+.iso-row:hover{background:var(--bg);border-color:var(--border)}
+.iso-row.on{background:var(--green-lt);border-color:rgba(15,122,78,.25)}
+.iso-row input{margin-top:2px;width:15px;height:15px;flex:0 0 auto;
+  accent-color:var(--green)}
+.iso-no{font-family:var(--mono);font-size:12px;font-weight:600;
+  color:var(--ink);flex:0 0 42px}
+.iso-ttl{flex:1;font-size:13px;color:var(--ink2);line-height:1.45}
+.iso-meta{display:flex;gap:7px;align-items:center;flex:0 0 auto}
+.iso-cov{font-size:10px;font-family:var(--mono);padding:2px 7px;
+  border-radius:20px}
+.iso-cov.full{background:var(--green-lt);color:var(--green)}
+.iso-cov.part{background:var(--blue-lt);color:var(--blue2)}
+.iso-cnt{font-family:var(--mono);font-size:11px;color:var(--muted);
+  min-width:52px;text-align:right}
+.iso-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  padding:14px 18px;background:var(--white);border:1px solid var(--border);
+  border-radius:10px;margin-bottom:16px}
+.iso-bar .save-btn{margin:0}
+.iso-hint{font-size:12.5px;color:var(--steel);line-height:1.55;flex:1;
+  min-width:260px}
+@media print{.iso-row input,.iso-bar{display:none!important}}
+
 .alert{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px;}
 .a-ok{background:var(--green-lt);color:var(--green);border:1px solid rgba(15,122,78,.2);}
 .a-err{background:var(--red-lt);color:var(--red);border:1px solid rgba(192,57,43,.2);}
@@ -210,6 +239,62 @@ tr:hover td{background:rgba(0,0,0,.01);}
   .rp-h2{break-after:avoid;page-break-after:avoid;}
   a{color:inherit;text-decoration:none;}
 }
+
+/* FRISTEN (ab 2.1) */
+.dl-clock{background:var(--ink);color:#fff;border-radius:10px;padding:18px 20px;margin-bottom:20px}
+.dl-clock h3{font-size:13px;font-weight:700;margin-bottom:4px}
+.dl-clock p{font-size:12px;color:#A7B0C6;line-height:1.5;margin-bottom:14px}
+.dl-ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.dl-ctrl label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.5px;color:#8892AA;margin-bottom:5px}
+.dl-ctrl select,.dl-ctrl input{background:#1E2230;color:#fff;border:1px solid #333B52;
+  border-radius:6px;padding:8px 10px;font-size:13px;font-family:var(--sans)}
+.dl-ctrl button{background:var(--blue2);color:#fff;border:0;border-radius:6px;
+  padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--sans)}
+.dl-ctrl button:hover{background:var(--blue)}
+.dl-res{margin-top:16px;border-top:1px solid #333B52;padding-top:14px}
+.dl-step{display:flex;align-items:flex-start;gap:12px;padding:9px 0;
+  border-bottom:1px solid #262C3D}
+.dl-step:last-child{border-bottom:0}
+.dl-n{font-family:var(--mono);font-size:11px;font-weight:700;color:#8892AA;
+  flex:0 0 22px;padding-top:3px}
+.dl-sttl{flex:1;font-size:13px;line-height:1.45}
+.dl-sttl small{display:block;font-size:11px;color:#8892AA;margin-top:2px}
+.dl-when{font-family:var(--mono);font-size:12px;font-weight:600;text-align:right;
+  flex:0 0 190px;line-height:1.5}
+.dl-left{display:block;font-size:11px;font-weight:400}
+.dl-c-ok{color:#4AD991}.dl-c-warn{color:#FFC14D}.dl-c-bad{color:#FF8A7A}
+.dl-note{font-size:11px;color:#8892AA;line-height:1.5;margin-top:12px;
+  border-top:1px solid #262C3D;padding-top:10px}
+
+.dl-chain{background:var(--white);border:1px solid var(--border);border-radius:10px;
+  padding:18px 20px;margin-bottom:14px}
+.dl-chead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+  margin-bottom:4px}
+.dl-ctitle{font-size:14px;font-weight:700}
+.dl-cmeta{font-size:12px;color:var(--muted)}
+.dl-cnote{font-size:12px;color:var(--steel);line-height:1.55;margin:10px 0 14px}
+.dl-row{display:flex;align-items:flex-start;gap:12px;padding:10px 0;
+  border-top:1px solid var(--border)}
+.dl-id{font-family:var(--mono);font-size:11px;color:var(--blue2);flex:0 0 250px;
+  line-height:1.5;word-break:break-all}
+.dl-body{flex:1}
+.dl-ttl{font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:3px}
+.dl-desc{font-size:12px;color:var(--steel);line-height:1.55}
+.dl-src{font-size:11px;color:var(--muted);margin-top:5px;font-family:var(--mono)}
+.dl-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.dl-off{font-family:var(--mono);font-size:12px;font-weight:700;flex:0 0 120px;
+  text-align:right;color:var(--ink)}
+.b-statutory{background:var(--blue-lt);color:var(--blue2)}
+.b-recurring{background:var(--green-lt);color:var(--green)}
+.b-event{background:var(--red-lt);color:var(--red)}
+.b-abgelaufen{background:var(--bg);color:var(--muted)}
+.dl-objs{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+@media(max-width:760px){
+  .dl-when{flex-basis:100%;text-align:left}
+  .dl-id{flex-basis:100%}
+  .dl-off{flex-basis:100%;text-align:left}
+}
 </style>
 </head>
 <body>
@@ -230,6 +315,7 @@ tr:hover td{background:rgba(0,0,0,.01);}
     <div class="tab" data-tab="gapcheck" onclick="showTab(this,'gapcheck')">Gap-Check</div>
     <div class="tab" data-tab="remediation" onclick="showTab(this,'remediation')">Remediation</div>
     <div class="tab" data-tab="iso" onclick="showTab(this,'iso')">ISO 27001</div>
+    <div class="tab" data-tab="deadlines" onclick="showTab(this,'deadlines')">Fristen</div>
     <div class="tab" data-tab="regchanges" onclick="showTab(this,'regchanges')">Regulatory Changes</div>
     <div class="tab" data-tab="history" onclick="showTab(this,'history')">Score-Verlauf</div>
     <div class="tab" data-tab="export" onclick="showTab(this,'export')">Export</div>
@@ -242,6 +328,7 @@ tr:hover td{background:rgba(0,0,0,.01);}
     <div id="pane-gapcheck" style="display:none"></div>
     <div id="pane-remediation" style="display:none"></div>
     <div id="pane-iso" style="display:none"></div>
+    <div id="pane-deadlines" style="display:none"></div>
     <div id="pane-regchanges" style="display:none"></div>
     <div id="pane-history" style="display:none"></div>
     <div id="pane-export" style="display:none"></div>
@@ -255,10 +342,21 @@ tr:hover td{background:rgba(0,0,0,.01);}
 // ─────────────────────────────────────────────────────────────────
 // CONFIG
 // ─────────────────────────────────────────────────────────────────
-const IS_LOCAL = ['localhost','127.0.0.1'].includes(location.hostname);
-const API_BASE = IS_LOCAL ? 'http://localhost:5000/api/v2' : '/api/v2';
+// Ab 2.0.6 relativ, sobald die Seite von einem Server kommt. Vorher
+// stand hier fest localhost:5000, was ein leeres Dashboard ergab,
+// sobald der Container auf einem anderen Port lief.
+// Nur beim Oeffnen per file:// bleibt der Rueckfall auf Port 5000;
+// fuer diesen Fall gibt es seit 2.0.6 die Einzeldatei, die gar keinen
+// Server braucht.
+const IS_FILE = location.protocol === 'file:';
+const API_BASE = IS_FILE ? 'http://localhost:5000/api/v2' : '/api/v2';
 
 let OBJECTS = [], REGCHANGES = [], GAPS = {}, META = {};
+// Annex-A-Katalog und die vom Anwender als umgesetzt markierten
+// Controls (ab 2.0.6, siehe buildISO).
+let DB_ISO = {}, ISOIMPL = new Set();
+// Fristenblock aus der Datenbank (ab 2.1, siehe buildDeadlines).
+let DB_DL = {};
 
 // ─────────────────────────────────────────────────────────────────
 // API (kein Login, keine Tarife - BAM Core ist lokal und Single-User)
@@ -300,20 +398,26 @@ function appendHistory(entry) {
 // ─────────────────────────────────────────────────────────────────
 async function init() {
   try {
-    const [objects, rc, meta] = await Promise.all([
+    const [objects, rc, meta, iso, dl] = await Promise.all([
       req('/objects'),
       req('/regulatory-changes').catch(()=>({tracked_initiatives:[]})),
-      req('/meta').catch(()=>({}))
+      req('/meta').catch(()=>({})),
+      req('/iso27001').catch(()=>({})),
+      req('/deadlines').catch(()=>({}))
     ]);
     OBJECTS = Array.isArray(objects) ? objects : (objects.objects||[]);
     REGCHANGES = rc.tracked_initiatives||[];
     META = meta||{};
+    DB_ISO = iso||{};
+    DB_DL = dl||{};
     GAPS = loadGaps();
+    ISOIMPL = loadIsoImpl();
     buildOverview();
     buildControls();
     buildGapCheck();
     buildRemediation(currentGaps());
     buildISO();
+    buildDeadlines();
     buildRegChanges();
     buildHistory();
     buildExport();
@@ -393,7 +497,7 @@ function buildOverview() {
      <td><span class="badge b-sofort">Sofort</span></td>
      <td style="font-family:var(--mono)">${a.score}/9</td></tr>`
   ).join('') || `<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:20px">
-    Kein Gap-Check durchgeführt – Tab "Gap-Check" starten</td></tr>`;
+    Kein Gap-Check durchgeführt. Starten Sie ihn im Tab "Gap-Check"</td></tr>`;
 
   const activeRC = REGCHANGES.filter(i=>i.status==='effective' && i.affected_bam_ids?.length).length;
 
@@ -414,7 +518,7 @@ function buildOverview() {
     </div>
     <div class="panel"><div class="panel-head"><h3>Score je Regulierung</h3></div>
       <div class="panel-body">${bars}</div></div>
-    ${activeRC ? `<div class="alert a-info">${activeRC} entschiedene regulatorische Änderung${activeRC!==1?'en':''} betrifft/betreffen bestehende Controls – siehe Tab "Regulatory Changes".</div>` : ''}
+    ${activeRC ? `<div class="alert a-info">${activeRC} entschiedene regulatorische Änderung${activeRC!==1?'en':''} ${activeRC!==1?'betreffen':'betrifft'} bestehende Controls. Siehe Tab "Regulatory Changes".</div>` : ''}
     <div class="panel"><div class="panel-head"><h3>Sofort-Maßnahmen (höchstes Risiko)</h3></div>
       <table><thead><tr><th>BAM-ID</th><th>Maßnahme</th><th>Priorität</th><th>Risiko</th></tr></thead>
       <tbody>${sofort}</tbody></table></div>`;
@@ -476,7 +580,7 @@ function buildGapCheck() {
   }).join('');
   const n = Object.keys(GAPS).length;
   document.getElementById('pane-gapcheck').innerHTML = `
-    <div class="alert a-info">Beantworten Sie alle Fragen und speichern Sie – Ihr Score wird aktualisiert. Antworten werden lokal in diesem Browser gespeichert.</div>
+    <div class="alert a-info">Beantworten Sie alle Fragen und speichern Sie, dann wird Ihr Score aktualisiert. Antworten werden lokal in diesem Browser gespeichert.</div>
     <div class="panel">${items}
       <div class="gap-footer">
         <span id="gap-counter" style="font-size:13px;color:var(--muted)">${n} von ${OBJECTS.filter(o=>o.gap_check?.question).length} beantwortet</span>
@@ -820,42 +924,147 @@ function buildRemediation(gaps) {
 // ─────────────────────────────────────────────────────────────────
 // ISO 27001
 // ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────
+// ISO 27001:2022 (ab 2.0.6 ueberarbeitet)
+//
+// Die Zuordnung stammt aus iso27001_2022_controls der Objekte. Das ist
+// seit 2.0.5 das massgebliche Feld. Das Altfeld iso27001_mapping.controls
+// wurde hier bis 2.0.5 gelesen und lieferte ausschliesslich die Zaehlung
+// von 2013 (A.12.4.1 statt 8.15) unter der Ueberschrift "2022"; es
+// liefert jetzt nur noch die Abdeckungsangabe.
+//
+// Zusaetzlich laesst sich ankreuzen, welche Controls bereits umgesetzt
+// sind. Daraus werden die zugehoerigen Prueffragen vorbelegt. Das ist
+// der praktische Teil von "Collect Once. Comply Many.": Wer ein ISMS
+// betreibt, faengt nicht bei null an.
+// ─────────────────────────────────────────────────────────────────
+const ISO_SECTIONS = {
+  '5':'Organisatorische Controls', '6':'Personenbezogene Controls',
+  '7':'Physische Controls',        '8':'Technologische Controls'
+};
+
+function loadIsoImpl() {
+  try { const a = JSON.parse(localStorage.getItem('bam_iso_impl')||'[]');
+        return new Set(Array.isArray(a)?a:[]); }
+  catch(e) { return new Set(); }
+}
+function saveIsoImpl() {
+  localStorage.setItem('bam_iso_impl', JSON.stringify([...ISOIMPL]));
+}
+
+// Control -> BAM-Objekte des aktuellen Umfangs.
+function isoForward() {
+  const map = {};
+  OBJECTS.forEach(o => (o.iso27001_2022_controls||[]).forEach(c => {
+    (map[c] || (map[c] = [])).push(o.bam_id);
+  }));
+  return map;
+}
+
+function isoToggle(cb, ctrl) {
+  if (cb.checked) ISOIMPL.add(ctrl); else ISOIMPL.delete(ctrl);
+  cb.closest('.iso-row').classList.toggle('on', cb.checked);
+  saveIsoImpl();
+  const btn = document.getElementById('iso-apply');
+  const n = isoPrefillable().length;
+  btn.textContent = n ? `${n} Prüffragen vorbelegen →` : 'Prüffragen vorbelegen';
+  btn.toggleAttribute('disabled', !n);
+  document.getElementById('iso-impl-count').textContent = ISOIMPL.size;
+}
+
+// Objekte, die an einem angekreuzten Control haengen und noch keine
+// Antwort haben. Eine vorhandene Bewertung wird nie ueberschrieben.
+function isoPrefillable() {
+  const fwd = isoForward();
+  const ids = new Set();
+  ISOIMPL.forEach(c => (fwd[c]||[]).forEach(id => { if (!GAPS[id]) ids.add(id); }));
+  return [...ids];
+}
+
+function isoPrefill() {
+  const ids = isoPrefillable();
+  if (!ids.length) return;
+  // Bewusst 'teil' und nicht 'ja': Ein umgesetztes ISO-Control ist ein
+  // starkes Indiz, aber nicht deckungsgleich mit der regulatorischen
+  // Anforderung. Die Bewertung bleibt beim Anwender.
+  ids.forEach(id => { GAPS[id] = 'teil'; });
+  saveGaps();
+  // Bewusst kein Eintrag im Score-Verlauf. Der haelt berechnete Scores
+  // fest, kein Taetigkeitsprotokoll; ein Eintrag ohne score-Feld
+  // zerlegt das Diagramm. Den Score berechnet der Anwender selbst.
+  if (typeof render === 'function') render(); else {
+    buildOverview(); buildGapCheck(); buildRemediation(currentGaps());
+    buildISO(); buildHistory(); buildExport();
+  }
+  msg('ok', `${ids.length} Prüffragen auf „teilweise erfüllt" gesetzt. `
+    + 'Bitte im Gap-Check nachschärfen: Ein ISO-Control belegt die '
+    + 'Anforderung nicht zwingend vollständig.');
+}
+
 function buildISO() {
-  const isoMap={};
-  OBJECTS.forEach(o=>{
-    const m = o.iso27001_mapping;
-    if (!m?.controls) return;
-    m.controls.forEach(c=>{
-      if (!isoMap[c] || (m.coverage==='vollständig')) {
-        isoMap[c] = {cov:m.coverage, src:o.bam_id};
-      }
-    });
+  const cat = (DB_ISO && DB_ISO.controls) || {};
+  const fwd = isoForward();
+  const all = Object.keys(cat).length
+    ? Object.keys(cat) : Object.keys(fwd);
+  const sorted = all.sort((a,b) =>
+    a.localeCompare(b, undefined, {numeric:true}));
+
+  const inBam = sorted.filter(c => (fwd[c]||[]).length);
+  const full = inBam.filter(c => (cat[c]||{}).coverage === 'vollständig').length;
+
+  let html = '', sec = '';
+  sorted.forEach(c => {
+    const s = c.split('.')[0];
+    if (s !== sec) {
+      sec = s;
+      html += `<div class="iso-sec">${s} · ${ISO_SECTIONS[s]||'Controls'}</div>`;
+    }
+    const e = cat[c] || {};
+    const ids = fwd[c] || [];
+    const on = ISOIMPL.has(c);
+    const cov = e.coverage === 'vollständig' ? 'full'
+              : e.coverage === 'teilweise' ? 'part' : '';
+    html += `<label class="iso-row${on?' on':''}" title="${(ids.join(', ')||'keine Zuordnung im gewählten Umfang')}">
+      <input type="checkbox" ${on?'checked':''} onchange="isoToggle(this,'${c}')">
+      <span class="iso-no">${c}</span>
+      <span class="iso-ttl">${e.title||''}</span>
+      <span class="iso-meta">
+        ${cov?`<span class="iso-cov ${cov}">${e.coverage}</span>`:''}
+        <span class="iso-cnt">${ids.length?ids.length+' Obj.':'–'}</span>
+      </span></label>`;
   });
-  const sorted = Object.keys(isoMap).sort();
-  const chips = sorted.map(c=>{
-    const full = isoMap[c].cov==='vollständig';
-    return `<div class="iso-chip ${full?'full':'part'}" title="${isoMap[c].src}">${c}</div>`;
-  }).join('');
-  const full=sorted.filter(c=>isoMap[c].cov==='vollständig').length;
+
+  const n = isoPrefillable().length;
   document.getElementById('pane-iso').innerHTML = `
     <div class="stat-row" style="grid-template-columns:repeat(3,1fr)">
-      <div class="stat-card"><div class="stat-lbl">Gemappt</div>
-        <div class="stat-num">${sorted.length} / 93</div>
-        <div class="stat-sub">ISO/IEC 27001:2022 Annex A</div></div>
+      <div class="stat-card"><div class="stat-lbl">Annex A abgedeckt</div>
+        <div class="stat-num">${inBam.length} / ${sorted.length}</div>
+        <div class="stat-sub">ISO/IEC 27001:2022, gewählter Umfang</div></div>
       <div class="stat-card"><div class="stat-lbl">Vollständig</div>
         <div class="stat-num" style="color:var(--green)">${full}</div>
-        <div class="stat-sub">${Math.round(full/93*100)}% der Controls</div></div>
-      <div class="stat-card"><div class="stat-lbl">Teilweise</div>
-        <div class="stat-num" style="color:var(--blue2)">${sorted.length-full}</div>
-        <div class="stat-sub">ISO geht weiter</div></div>
+        <div class="stat-sub">${inBam.length-full} teilweise, ISO geht weiter</div></div>
+      <div class="stat-card"><div class="stat-lbl">Von Ihnen umgesetzt</div>
+        <div class="stat-num" style="color:var(--blue2)" id="iso-impl-count">${ISOIMPL.size}</div>
+        <div class="stat-sub">angekreuzte Controls</div></div>
     </div>
+
+    <div class="iso-bar">
+      <button class="save-btn" id="iso-apply" onclick="isoPrefill()" ${n?'':'disabled'}>
+        ${n?n+' Prüffragen vorbelegen →':'Prüffragen vorbelegen'}</button>
+      <span class="iso-hint">Kreuzen Sie an, welche Controls Ihr ISMS bereits
+        umsetzt. BAM setzt die daran hängenden Prüffragen auf <b>teilweise
+        erfüllt</b> und nie auf erfüllt, denn ein ISO-Control deckt eine
+        regulatorische Anforderung selten vollständig ab. Bereits
+        beantwortete Fragen bleiben unberührt.</span>
+    </div>
+
     <div class="panel"><div class="panel-head">
       <h3>ISO 27001:2022 Annex A</h3>
       <div style="display:flex;gap:12px;font-size:11px">
         <span style="color:var(--green)">● Vollständig</span>
         <span style="color:var(--blue2)">● Teilweise</span>
       </div></div>
-      <div class="panel-body"><div class="iso-grid">${chips}</div></div></div>`;
+      <div class="panel-body">${html}</div></div>`;
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -887,7 +1096,7 @@ function buildRegChanges() {
     </div>`;
   }).join('');
   document.getElementById('pane-regchanges').innerHTML = `
-    <div class="alert a-info">BAM Core 2.0: Regulatory Change Management verknüpft laufende Gesetzesänderungen mit den betroffenen Controls – ohne spekulative Inhalte fuer noch nicht entschiedene Verfahren (siehe Policy je Eintrag).</div>
+    <div class="alert a-info">Das Regulatory Change Management verknüpft laufende Gesetzesänderungen mit den betroffenen Controls, ohne spekulative Inhalte für noch nicht entschiedene Verfahren (siehe Policy je Eintrag).</div>
     ${cards}`;
 }
 
@@ -929,7 +1138,12 @@ async function showImpact(changeId, btn) {
 // HISTORY (lokal, aus localStorage statt Server-Endpunkt)
 // ─────────────────────────────────────────────────────────────────
 function buildHistory() {
-  const list = loadHistory();
+  // Nur Eintraege mit auswertbarem Score. Seit 2.0.6 kann der Verlauf
+  // aus einer Zustandsdatei stammen, also aus einer Quelle, die dieses
+  // Dashboard nicht geschrieben hat. Ein Eintrag ohne Zahl erzeugte
+  // sonst NaN in den SVG-Koordinaten und liess das Diagramm leer.
+  const list = loadHistory().filter(e =>
+    e && typeof e.score === 'number' && isFinite(e.score) && e.recorded_at);
   if(!list.length){
     document.getElementById('pane-history').innerHTML=
       '<div class="alert a-info">Noch kein Score-Verlauf. Gap-Check durchführen und Score berechnen.</div>';
@@ -1013,6 +1227,385 @@ function buildHistory() {
       <table><thead><tr><th>Datum</th><th>Score</th><th>Lücken</th></tr></thead>
       <tbody>${rows}</tbody></table>
     </div>`;
+}
+
+
+// ─────────────────────────────────────────────────────────────────
+// FRISTEN (ab 2.1)
+//
+// Der Kern dieses Reiters ist nicht die Liste, sondern die Meldeuhr.
+// Eine ereignisgesteuerte Frist hat kein Datum, sondern einen
+// Startpunkt und eine Dauer. Wer wissen will, wann er melden muss,
+// braucht also keinen Kalender, sondern die Uhrzeit, zu der er Kenntnis
+// erlangt hat. Genau das ist die Eingabe.
+// ─────────────────────────────────────────────────────────────────
+
+const DL_UNIT = {hours:'Stunden', days:'Tage', weeks:'Wochen',
+                 months:'Monate', years:'Jahre'};
+const DL_UNIT_1 = {hours:'Stunde', days:'Tag', weeks:'Woche',
+                   months:'Monat', years:'Jahr'};
+
+function dlItems()  { return (DB_DL.items||[]); }
+function dlChains() { return (DB_DL.chains||[]); }
+function dlEvent(k) { return ((DB_DL.events||{})[k]||{}); }
+function dlById(id) { return dlItems().find(d=>d.deadline_id===id); }
+
+function dlOffsetLabel(off) {
+  if (!off) return '—';
+  const u = off.value===1 ? DL_UNIT_1[off.unit] : DL_UNIT[off.unit];
+  return off.value+' '+(u||off.unit);
+}
+
+// Addiert eine Dauer auf einen Zeitpunkt. Stunden, Tage und Wochen
+// sind feste Spannen, Monate und Jahre Kalenderschritte.
+function dlAdd(date, off) {
+  const d = new Date(date.getTime());
+  if (!off) return d;
+  switch (off.unit) {
+    case 'hours': d.setTime(d.getTime()+off.value*3600e3); break;
+    case 'days':  d.setTime(d.getTime()+off.value*864e5);  break;
+    case 'weeks': d.setTime(d.getTime()+off.value*7*864e5); break;
+    case 'months': d.setMonth(d.getMonth()+off.value); break;
+    case 'years':  d.setFullYear(d.getFullYear()+off.value); break;
+  }
+  return d;
+}
+
+function dlFmt(d) {
+  return d.toLocaleString('de-DE', {weekday:'short', day:'2-digit',
+    month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
+}
+
+function dlRest(ms) {
+  const neg = ms < 0; ms = Math.abs(ms);
+  const h = Math.floor(ms/3600e3), m = Math.floor(ms%3600e3/60e3);
+  const t = Math.floor(h/24);
+  const txt = h < 48 ? `${h} h ${String(m).padStart(2,'0')} min`
+                     : `${t} Tage`;
+  return (neg ? 'abgelaufen seit ' : 'verbleiben ') + txt;
+}
+
+// Berechnet die Kette ab einem Ereigniszeitpunkt.
+//
+// Stufen, die an einer eigenen Meldung haengen, werden auf der
+// Annahme gerechnet, dass die vorherige Stufe erst am Fristende
+// abgegeben wird. Das ist die spaeteste zulaessige Lage. Wer frueher
+// meldet, verschiebt die Folgefristen nach vorn, nie nach hinten.
+function dlProduced() {
+  const m = {};
+  dlItems().forEach(d => { if (d.produces_event) m[d.produces_event]=d.deadline_id; });
+  return m;
+}
+
+// Ereignisse, die eine Kette von aussen braucht: alles, was nicht aus
+// einer eigenen Meldung entsteht. Bei DORA sind das zwei, nicht eins -
+// die Kenntnis des Vorfalls und die Einstufung als schwerwiegend. Wer
+// beide zusammenwirft, rechnet die Obergrenze falsch.
+// Ein Ereignis wird nur abgefragt, wenn sich daraus etwas rechnen
+// laesst. Das Ersuchen der Behoerde zur NIS-2-Zwischenmeldung startet
+// keine gezaehlte Frist; ein Eingabefeld dafuer waere eine Frage ohne
+// Folge.
+function dlExternalEvents(chains) {
+  const erzeugt = dlProduced();
+  const out = [];
+  chains.forEach(c => (c.steps||[]).forEach(sid => {
+    const d = dlById(sid); if (!d) return;
+    const t = d.trigger||{};
+    // Das Ereignis der Obergrenze zuerst: bei DORA ist die Kenntnis
+    // des Vorfalls der frühere Zeitpunkt, die Einstufung der spätere.
+    // Wer das Formular von oben nach unten ausfüllt, soll es in der
+    // Reihenfolge ausfüllen, in der es passiert ist.
+    const ce = (t.cap||{}).event;
+    if (ce && !erzeugt[ce] && !out.includes(ce)) out.push(ce);
+    if (t.offset && t.event && !erzeugt[t.event] && !out.includes(t.event)) {
+      out.push(t.event);
+    }
+  }));
+  return out;
+}
+
+// Berechnet eine Kette aus den Zeitpunkten der aeusseren Ereignisse.
+// `zeiten` ist eine Abbildung Ereignisschluessel -> Date.
+function dlComputeChain(chain, zeiten) {
+  const erzeugt = dlProduced();
+  const fertig = {};
+  const out = [];
+  (chain.steps||[]).forEach((sid, i) => {
+    const d = dlById(sid);
+    if (!d) return;
+    const t = d.trigger||{};
+    let anker = null, ankerTxt = dlEvent(t.event).label || t.event,
+        angenommen = false;
+    const quelle = erzeugt[t.event];
+    if (quelle) {
+      anker = fertig[quelle] || null;
+      ankerTxt = 'Stufe '+((chain.steps||[]).indexOf(quelle)+1);
+      angenommen = true;
+    } else {
+      anker = zeiten[t.event] || null;
+    }
+    let ende = (anker && t.offset) ? dlAdd(anker, t.offset) : null;
+    let cap = null, capBindet = false;
+    if (t.cap && zeiten[t.cap.event]) {
+      cap = dlAdd(zeiten[t.cap.event], t.cap.offset);
+      if (!ende || cap < ende) { ende = cap; capBindet = true; }
+    }
+    if (ende) fertig[sid] = ende;
+    out.push({d, n:i+1, ende, cap, capBindet, anker, ankerTxt, angenommen});
+  });
+  return out;
+}
+
+function dlClockHtml(zeiten, chains) {
+  if (!chains.length) return '';
+  const now = new Date();
+  const blocks = chains.map(c => {
+    const steps = dlComputeChain(c, zeiten);
+    const rows = steps.map(st => {
+      if (!st.ende) {
+        return `<div class="dl-step"><div class="dl-n">${st.n}</div>
+          <div class="dl-sttl">${st.d.title}<small>${(st.d.trigger||{}).on_request
+            ? 'Keine Frist, entsteht erst auf Ersuchen'
+            : 'Keine Zahl im Rechtsakt: '+((st.d.trigger||{}).qualifier||'')}</small></div>
+          <div class="dl-when">—<span class="dl-left">nicht berechenbar</span></div></div>`;
+      }
+      const ms = st.ende - now;
+      const cls = ms < 0 ? 'dl-c-bad' : ms < 6*3600e3 ? 'dl-c-warn' : 'dl-c-ok';
+      const capHint = st.capBindet ? ' · Obergrenze greift' : '';
+      return `<div class="dl-step"><div class="dl-n">${st.n}</div>
+        <div class="dl-sttl">${st.d.title}
+          <small>ab ${st.ankerTxt}${st.angenommen?' (spätestmöglich)':''}
+          · ${dlOffsetLabel((st.d.trigger||{}).offset)}${capHint}</small></div>
+        <div class="dl-when ${cls}">${dlFmt(st.ende)}
+          <span class="dl-left">${dlRest(ms)}</span></div></div>`;
+    }).join('');
+    return `<div class="dl-res"><div style="font-size:12px;font-weight:700;
+      margin-bottom:6px">${c.title}</div>${rows}</div>`;
+  }).join('');
+
+  const mehr = chains.length > 1 ? `<div class="dl-note">${DB_DL._cross_note||''}</div>` : '';
+  return blocks + mehr + `<div class="dl-note">Stufen, die an einer eigenen
+    Meldung hängen, sind auf die spätestmögliche Abgabe der vorherigen Stufe
+    gerechnet. Wer früher meldet, verschiebt die Folgefristen nach vorn.
+    Berechnung im Browser, nichts verlässt diesen Rechner.</div>`;
+}
+
+// Baut die Eingabefelder neu auf: je aeusserem Ereignis der gewaehlten
+// Ketten ein Feld. Vorbelegt mit demselben Zeitpunkt, weil das der
+// haeufige Fall ist; wer Kenntnis und Einstufung trennen muss, kann es.
+function dlFields() {
+  const sel = document.getElementById('dl-chain');
+  const cid = sel ? sel.value : '';
+  const chains = cid ? dlChains().filter(c=>c.chain_id===cid) : dlClockChains();
+  const evs = dlExternalEvents(chains);
+  const alt = {};
+  evs.forEach(e => {
+    const el = document.getElementById('dl-ev-'+e);
+    if (el) alt[e] = el.value;
+  });
+  const jetzt = dlLocalNow();
+  document.getElementById('dl-fields').innerHTML = evs.map(e => {
+    const ev = dlEvent(e);
+    return `<div><label title="${(ev.note||'').replace(/"/g,'&quot;')}">${
+      ev.label||e}</label>
+      <input type="datetime-local" id="dl-ev-${e}" value="${alt[e]||jetzt}"></div>`;
+  }).join('');
+  return chains;
+}
+
+// Ketten, die in der Uhr beruecksichtigt werden: nur die im Umfang.
+function dlClockChains() {
+  const sichtbar = new Set(OBJECTS.map(o=>o.bam_id));
+  return dlChains().filter(c => (c.steps||[]).some(sid => {
+    const d = dlById(sid);
+    return d && (d.applies_to||[]).some(b=>sichtbar.has(b));
+  }));
+}
+
+function dlChainChange() {
+  dlFields();
+  dlClockRun();
+}
+
+function dlClockRun() {
+  const sel = document.getElementById('dl-chain');
+  const cid = sel ? sel.value : '';
+  const chains = cid ? dlChains().filter(c=>c.chain_id===cid) : dlClockChains();
+  const zeiten = {};
+  let fehler = null;
+  dlExternalEvents(chains).forEach(e => {
+    const el = document.getElementById('dl-ev-'+e);
+    if (!el || !el.value) return;
+    const d = new Date(el.value);
+    if (isNaN(+d)) { fehler = dlEvent(e).label || e; return; }
+    zeiten[e] = d;
+  });
+  if (fehler) { msg('err','Zeitpunkt nicht lesbar: '+fehler); return; }
+  document.getElementById('dl-out').innerHTML = dlClockHtml(zeiten, chains);
+}
+
+function dlLocalNow() {
+  const d = new Date(Date.now() - new Date().getTimezoneOffset()*60e3);
+  return d.toISOString().slice(0,16);
+}
+
+function buildDeadlines() {
+  const pane = document.getElementById('pane-deadlines');
+  if (!dlItems().length) {
+    pane.innerHTML = '<div class="alert a-info">Diese Datenbank führt keine '
+      + 'Fristen. Der Block <code>deadlines</code> kommt mit Modellversion '
+      + '2.1.</div>';
+    return;
+  }
+
+  // Nur Fristen im gewaehlten Umfang: eine Frist gehoert dazu, wenn
+  // mindestens eine der von ihr bemessenen Anforderungen sichtbar ist.
+  const sichtbar = new Set(OBJECTS.map(o=>o.bam_id));
+  const imUmfang = d => (d.applies_to||[]).some(b=>sichtbar.has(b));
+  const items = dlItems().filter(imUmfang);
+  const ketten = dlChains().filter(c =>
+    (c.steps||[]).some(sid => { const d=dlById(sid); return d && imUmfang(d); }));
+
+  const ev = items.filter(d=>d.type==='event_triggered');
+  const st = items.filter(d=>d.type==='statutory')
+                  .sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const re = items.filter(d=>d.type==='recurring');
+  const heute = new Date().toISOString().slice(0,10);
+
+  const sel = ketten.map(c =>
+    `<option value="${c.chain_id}">${c.title}</option>`).join('');
+
+  const uhr = `<div class="dl-clock">
+    <h3>Meldeuhr</h3>
+    <p>Meldefristen sind kein Kalender, sondern eine Stoppuhr. Sie starten mit
+      einem Ereignis und laufen in Stunden. Tragen Sie ein, wann die Ereignisse
+      eingetreten sind; für jedes Ereignis, das eine Kette startet, gibt es ein
+      eigenes Feld. Bei DORA sind das zwei, weil die 4-Stunden-Frist ab der
+      Einstufung läuft und die Obergrenze von 24 Stunden ab der Kenntnis.</p>
+    <div class="dl-ctrl">
+      <div><label>Meldekette</label>
+        <select id="dl-chain" onchange="dlChainChange()"><option value="">alle zutreffenden</option>${sel}</select></div>
+      <div id="dl-fields" class="dl-ctrl" style="padding:0"></div>
+      <button onclick="dlClockRun()">Fristen berechnen</button>
+    </div>
+    <div id="dl-out"></div>
+  </div>`;
+
+  const kette = c => {
+    const rows = (c.steps||[]).map((sid,i) => {
+      const d = dlById(sid); if (!d) return '';
+      const t = d.trigger||{};
+      const off = t.offset ? dlOffsetLabel(t.offset)
+                 : (t.on_request ? 'auf Ersuchen' : (t.qualifier||'—'));
+      const anker = dlEvent(t.event).label || t.event;
+      const capTxt = t.cap ? `<div class="dl-desc" style="margin-top:5px">
+        <strong>Zweite Uhr:</strong> ${dlOffsetLabel(t.cap.offset)} ab
+        ${dlEvent(t.cap.event).label||t.cap.event}. Maßgeblich ist, welche
+        zuerst abläuft.</div>` : '';
+      const extTxt = t.extension ? `<div class="dl-desc" style="margin-top:5px">
+        <strong>Verlängerbar:</strong> um ${dlOffsetLabel(t.extension.offset)}
+        (${t.extension.condition})${t.extension.notice_within
+          ? ', Mitteilung binnen '+dlOffsetLabel(t.extension.notice_within) : ''}.</div>` : '';
+      const altTxt = d.alternative_to ? `<div class="dl-desc" style="margin-top:5px">
+        <strong>Tritt an die Stelle von:</strong> ${d.alternative_to}</div>` : '';
+      const objs = (d.applies_to||[]).map(b =>
+        `<span class="rc-obj-chip">${b}</span>`).join('');
+      return `<div class="dl-row">
+        <div class="dl-id">${d.deadline_id}</div>
+        <div class="dl-body">
+          <div class="dl-ttl">${d.title}</div>
+          <div class="dl-desc">${d.description||''}</div>
+          ${capTxt}${extTxt}${altTxt}
+          ${d.exemption?`<div class="dl-desc" style="margin-top:5px"><strong>Ausnahme:</strong> ${d.exemption}</div>`:''}
+          <div class="dl-pills">
+            <span class="meta-pill">Anker: ${anker}</span>
+            ${d.recipient?`<span class="meta-pill">an: ${d.recipient}</span>`:''}
+            ${d.obligation?`<span class="meta-pill">${d.obligation}</span>`:''}
+          </div>
+          <div class="dl-objs">${objs}</div>
+          <div class="dl-src">${d.article||d.national_basis||''}${
+            d.article&&d.national_basis?' · '+d.national_basis:''}</div>
+        </div>
+        <div class="dl-off">${off}</div>
+      </div>`;
+    }).join('');
+    const art = {alternatives:'Alternativen, nicht Stufen',
+                 parallel:'parallele Adressaten'}[c.kind] || 'Stufenfolge';
+    return `<div class="dl-chain">
+      <div class="dl-chead">
+        <div><div class="dl-ctitle">${c.title}</div>
+          <div class="dl-cmeta">${c.chain_id} · ${c.regulation} · ${art}</div></div>
+        <span class="badge b-event">${(c.steps||[]).length} Stufen</span>
+      </div>
+      ${c.note?`<div class="dl-cnote">${c.note}</div>`:''}
+      ${rows}</div>`;
+  };
+
+  const einzel = d => {
+    const objs = (d.applies_to||[]).map(b=>`<span class="rc-obj-chip">${b}</span>`).join('');
+    let rechts = '', badge = '';
+    if (d.type==='statutory') {
+      const ab = d.date < heute;
+      badge = `<span class="badge ${ab?'b-abgelaufen':'b-statutory'}">${
+        ab?'abgelaufen':'offen'}</span>`;
+      const tage = Math.round((new Date(d.date)-new Date(heute))/864e5);
+      rechts = `${d.date}<span class="dl-left" style="color:var(--muted)">${
+        ab ? '' : 'in '+tage+' Tagen'}</span>`;
+    } else if (d.type==='recurring') {
+      badge = '<span class="badge b-recurring">wiederkehrend</span>';
+      rechts = 'alle '+dlOffsetLabel({value:d.interval.every, unit:d.interval.unit});
+    } else {
+      badge = '<span class="badge b-event">ereignisgesteuert</span>';
+      rechts = dlOffsetLabel((d.trigger||{}).offset);
+    }
+    const verschoben = d.previous_date ? `<div class="dl-desc" style="margin-top:5px">
+      <strong>Verschoben:</strong> vorher ${d.previous_date}, geändert durch
+      ${d.change_ref}. Der Change-Eintrag verschiebt die Frist, statt ihr zu
+      widersprechen.</div>` : '';
+    const erst = d.first_due ? `<div class="dl-desc" style="margin-top:5px">
+      <strong>Erster Termin:</strong> ${d.first_due.determined_by||''}${
+      d.first_due.not_before ? ', nicht vor '+dlOffsetLabel(d.first_due.not_before)
+        +' ab '+(dlEvent(d.first_due.not_before.anchor).label||'') : ''}.
+      ${d.first_due.note||''}</div>` : '';
+    return `<div class="dl-row">
+      <div class="dl-id">${d.deadline_id}</div>
+      <div class="dl-body">
+        <div class="dl-ttl">${d.title} ${badge}</div>
+        <div class="dl-desc">${d.description||''}</div>
+        ${verschoben}${erst}
+        ${d.exemption?`<div class="dl-desc" style="margin-top:5px"><strong>Ausnahme:</strong> ${d.exemption}</div>`:''}
+        <div class="dl-pills">
+          ${d.scope?`<span class="meta-pill">${d.scope}</span>`:''}
+          ${d.recipient?`<span class="meta-pill">an: ${d.recipient}</span>`:''}
+        </div>
+        <div class="dl-objs">${objs}</div>
+        <div class="dl-src">${d.article||d.national_basis||''}${
+          d.article&&d.national_basis?' · '+d.national_basis:''}</div>
+      </div>
+      <div class="dl-off">${rechts}</div>
+    </div>`;
+  };
+
+  const einzeln = ev.filter(d=>!d.chain_id);
+
+  pane.innerHTML = uhr
+    + `<div class="panel"><div class="panel-head"><h3>Meldeketten</h3>
+        <span class="meta-pill">${ketten.length} Ketten</span></div>
+       <div class="panel-body" style="padding:0 20px 8px">${
+         ketten.map(kette).join('')||'<p class="dl-desc" style="padding:16px 0">Keine Kette im gewählten Umfang.</p>'}</div></div>`
+    + (einzeln.length ? `<div class="panel"><div class="panel-head"><h3>Weitere
+        ereignisgesteuerte Fristen</h3></div><div class="panel-body"
+        style="padding:0 20px 8px">${einzeln.map(einzel).join('')}</div></div>` : '')
+    + (st.length ? `<div class="panel"><div class="panel-head"><h3>Stichtage</h3>
+        <span class="meta-pill">Stand ${heute}</span></div><div class="panel-body"
+        style="padding:0 20px 8px">${st.map(einzel).join('')}</div></div>` : '')
+    + (re.length ? `<div class="panel"><div class="panel-head"><h3>Wiederkehrende
+        Pflichten</h3></div><div class="panel-body" style="padding:0 20px 8px">${
+        re.map(einzel).join('')}</div></div>` : '')
+    + `<div class="alert a-info">${DB_DL._kanon_note||''}</div>`;
+
+  dlFields();
+  dlClockRun();
 }
 
 // ─────────────────────────────────────────────────────────────────

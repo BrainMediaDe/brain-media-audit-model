@@ -1,0 +1,72 @@
+name: Datenmodell pruefen
+
+# Prueft bam_database.json gegen das Schema und gegen die Zusagen aus
+# docs/IDENTIFIERS.md: eindeutige Bezeichner, aufloesbare Verweise,
+# konsistenter Risikoscore. Laeuft bei jeder Aenderung an den Daten,
+# am Schema oder am Pruefskript.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'bam_database.json'
+      - 'schema/**'
+      - 'validate_db.py'
+      - 'build_deadlines.py'
+      - 'build_iso_index.py'
+      - 'build_canon_30.py'
+      - 'validate_state.py'
+      - 'examples/**'
+      - '.github/workflows/validate.yml'
+  pull_request:
+    paths:
+      - 'bam_database.json'
+      - 'schema/**'
+      - 'validate_db.py'
+      - 'build_deadlines.py'
+      - 'build_iso_index.py'
+      - 'build_canon_30.py'
+      - 'validate_state.py'
+      - 'examples/**'
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: jsonschema installieren
+        run: pip install jsonschema
+
+      - name: Datenmodell pruefen
+        run: python3 validate_db.py
+
+      # Die ISO-Katalogverweise werden ab 2.1 erzeugt, nicht gepflegt.
+      # Eine Abweichung heisst: der Buildschritt wurde vergessen.
+      - name: ISO-Katalog auf dem Stand der Objekte
+        run: python3 build_iso_index.py --check
+
+      # Der Fristenblock traegt seine eigenen Pruefungen. Sie laufen
+      # hier gegen die eingecheckte Datei, nicht nur beim Bauen.
+      - name: Fristen probeweise erzeugen
+        run: python3 build_deadlines.py --dry-run
+
+      # Ab 3.0 darf im Kanon kein Zustandsfeld stehen. Der Schritt
+      # schlaegt an, wenn eines wieder hineinwaechst.
+      - name: Kanon frei von Zustandsfeldern
+        run: python3 build_canon_30.py
+
+      # Das Zustandsformat wird am Beispiel geprueft. Ein Schema ohne
+      # ein Beispiel, das dagegen laeuft, ist eine Behauptung.
+      - name: Zustandsformat am Beispiel pruefen
+        run: |
+          python3 validate_state.py examples/bam-state-beispiel.json \
+            --heute 2026-11-29
+
+      - name: Compliance Trace probeweise erzeugen
+        run: python3 build_ids.py --db bam_database.json --out /tmp/trace --css trace_base.css

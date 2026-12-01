@@ -190,55 +190,67 @@ sudo userdel bam
 ## Teil C - Docker (optional)
 
 Fuer Nutzer, die einen containerisierten Betrieb bevorzugen.
+Dockerfile und compose.yml liegen im Repository. Hier stehen
+deshalb keine Abschriften davon, die auseinanderlaufen koennen,
+sondern nur die Befehle.
 
-### Dockerfile
+### Fertiges Abbild verwenden
 
-```dockerfile
-FROM python:3.12-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
-EXPOSE 5000
-CMD ["gunicorn", "--workers", "2", "--bind", "0.0.0.0:5000", "bam_api_local:app"]
-```
-
-### Build & Run
+Das Abbild liegt in der GitHub Container Registry. Die compose.yml
+im Repository genuegt, es wird nichts gebaut und nichts geklont:
 
 ```bash
-docker build -t bam-core .
-docker run -d --name bam-core -p 5000:5000 bam-core
+docker compose up
 ```
 
 Dashboard: **http://localhost:5000**
 
-### docker-compose (mit Nginx)
+Der Port ist in compose.yml bewusst an 127.0.0.1 gebunden. BAM Core
+kennt weder Authentifizierung noch Mandanten und gehoert nicht
+ungeschuetzt ins Netz. Wer es im LAN bereitstellen will, liest
+zuerst Teil B dieser Anleitung und stellt einen Reverse Proxy mit
+Zugriffsschutz davor.
 
-```yaml
-version: "3.8"
-services:
-  bam-core:
-    build: .
-    restart: unless-stopped
-    expose:
-      - "5000"
-
-  nginx:
-    image: nginx:alpine
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./deploy/nginx-bam-core.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./certs:/etc/letsencrypt:ro
-    depends_on:
-      - bam-core
-```
+### Selbst bauen
 
 ```bash
-docker compose up -d
+docker compose -f compose.dev.yml up --build
 ```
+
+### Eigener Modellstand
+
+Wer einen eigenen oder erweiterten Kanon fahren will, legt seine
+bam_database.json neben die compose.yml und bindet sie ein, ohne
+das Abbild neu zu bauen. Die dafuer noetigen Zeilen stehen
+auskommentiert in compose.yml.
+
+---
+
+## Wo der Bewertungsstand liegt (ab 3.0)
+
+Ab Version 3.0 trennt BAM den Kanon vom Bewertungsstand der
+Organisation. Fuer den Betrieb heisst das:
+
+Der Server liefert ausschliesslich den Kanon aus und schreibt
+nichts. Alle Aenderungen entstehen im Browser. Ueber **Zustand
+sichern** in der Kopfzeile laedt der Anwender seinen Stand als
+JSON-Datei herunter, ueber **Zustand laden** liest er ihn wieder
+ein. Diese Datei gehoert in die eigene Datensicherung; ein
+Container, der neu erzeugt wird, enthaelt sie nicht.
+
+Die Zustandsdatei laesst sich gegen Schema und Kanon pruefen:
+
+```bash
+python3 validate_state.py zustand.json
+```
+
+Die Pruefung meldet nicht nur Formfehler, sondern auch die
+fachlichen Befunde: eine Bewertung "ja" ohne Nachweis, einen
+abgelaufenen Nachweis und eine Meldung nach Fristablauf.
+
+Eine vollstaendige Umgebung, die Sicherung und Nachweisablage
+mitbringt, erscheint ab Mitte Dezember 2026 als BAM
+Infrastructure.
 
 ---
 
@@ -249,19 +261,20 @@ docker compose up -d
 | `ModuleNotFoundError: flask` | `pip3 install -r requirements.txt --break-system-packages` (lokal) bzw. Virtualenv pruefen (Server) |
 | Port 5000 bereits belegt | In `bam_api_local.py` und `bam-core.service` Port anpassen |
 | `systemctl status bam-core` zeigt `failed` | `journalctl -u bam-core -e` fuer Details; meist fehlende Datei-Berechtigungen (`chown -R bam:bam /opt/bam-core`) |
-| Dashboard laedt, aber keine Daten | Pruefen, ob `bam_database.json` im selben Verzeichnis wie `bam_api_local.py` liegt |
+| Dashboard laedt, aber keine Daten | Pruefen, ob `bam_database.json` im selben Verzeichnis wie `bam_api_local.py` liegt. Liegt der Kanon woanders, Pfad ueber die Umgebungsvariable `BAM_DB` setzen |
+| Gap-Check weg nach Browserwechsel | Der Bewertungsstand liegt im Browser, nicht auf dem Server. Ueber "Zustand sichern" exportieren und im anderen Browser laden |
 | Nginx 502 Bad Gateway | `systemctl status bam-core` pruefen - laeuft Gunicorn auf 127.0.0.1:5000? |
 | `certbot` schlaegt fehl | DNS-Eintrag fuer die Domain pruefen (muss auf Server-IP zeigen), Port 80 muss von aussen erreichbar sein |
 
 ---
 
-## Unterschied zu BAM Enterprise
+## Einsatzbereich dieses Deployments
 
-Dieses Deployment ist **Single-User / Single-Tenant** und ohne
-Authentifizierung gedacht fuer den internen Gebrauch (z. B. eigene
-Compliance-Abteilung). Fuer Mandantenfaehigkeit (Multi-Tenant),
-White-Label, API-Key-Verwaltung, automatische Framework-Updates und
-SLA-Support siehe **BAM Enterprise**: [brain-media.de](https://brain-media.de).
+Dieses Deployment ist **Einzelplatz** und ohne Authentifizierung
+gedacht fuer den internen Gebrauch, etwa in der eigenen
+Compliance-Abteilung. Mandantenfaehigkeit, Rollen und eine
+Rechteverwaltung sind nicht Bestandteil von BAM Core 3.0;
+Mandantenfaehigkeit ist fuer 3.1 vorgesehen.
 
 Falls Sie BAM Core fuer mehrere Kunden/Mandanten als Dienst
 anbieten moechten: Beachten Sie, dass dies gemaess AGPLv3 §13

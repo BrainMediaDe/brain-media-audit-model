@@ -1,0 +1,340 @@
+{
+  "format": "bam-state-2",
+  "state_version": "1.0",
+  "canon": {
+    "model_version": "3.0",
+    "released": "2026-11-29",
+    "source": "https://bam.brain-media.de/data/3.0/bam_database.json"
+  },
+  "organisation": {
+    "name": "Beispiel Energieversorgung GmbH",
+    "note": "Fiktives Beispiel. Es zeigt das Format, nicht einen echten Bewertungsstand.",
+    "scope": {
+      "regulations": [
+        "NIS-2",
+        "DSGVO",
+        "EU AI Act",
+        "CROSS"
+      ],
+      "answers": {
+        "sektor": "ja",
+        "groesse": "ja",
+        "digital": "ja",
+        "finanzen": "nein",
+        "produkt": "nein",
+        "ki": "unsicher",
+        "personenbezogen": "ja"
+      },
+      "determined_at": "2026-11-20T09:15:00+01:00",
+      "note": "Betreiber kritischer Anlagen nach BSIG. KI unsicher, weil der Einsatz eines Prognosemodells im Netzbetrieb noch geprüft wird; deshalb bleibt der EU AI Act eingeblendet."
+    }
+  },
+  "assessments": {
+    "NIS2-020-GOVERNANCE": {
+      "gap": "ja",
+      "rationale": "Beschluss der Geschäftsführung vom 14.03.2026 verankert die Cybersicherheitsverantwortung, Quartalsberichte an die Leitung laufen seit Q2.",
+      "owner": "Leitung Informationssicherheit",
+      "assessed_at": "2026-11-20T10:30:00+01:00",
+      "assessed_by": "Leitung Informationssicherheit",
+      "evidence_refs": [
+        "EV-0001",
+        "EV-0002"
+      ],
+      "review_due": "2027-03-31"
+    },
+    "NIS2-023-MELDUNG": {
+      "gap": "teil",
+      "rationale": "Meldeprozess ist beschrieben und einmal geübt, aber die 24-Stunden-Stufe ist noch nicht mit der gemeinsamen Meldestelle erprobt. Registrierung liegt vor.",
+      "owner": "Leitung IT-Betrieb",
+      "target_date": "2027-02-28",
+      "assessed_at": "2026-11-20T10:45:00+01:00",
+      "assessed_by": "Leitung Informationssicherheit",
+      "evidence_refs": [
+        "EV-0003"
+      ]
+    },
+    "NIS2-021i-IAM": {
+      "gap": "teil",
+      "rationale": "Rezertifizierung läuft, aber der letzte Durchlauf ist älter als ein Quartal. Der Nachweis ist abgelaufen, die Bewertung bleibt deshalb bei teil.",
+      "owner": "Leitung IT-Betrieb",
+      "target_date": "2027-01-31",
+      "assessed_at": "2026-11-20T11:00:00+01:00",
+      "assessed_by": "Leitung Informationssicherheit",
+      "evidence_refs": [
+        "EV-0004"
+      ]
+    },
+    "DSGVO-033-MELDEPFLICHT": {
+      "gap": "ja",
+      "rationale": "Meldeprozess an die Aufsichtsbehörde dokumentiert, Vorfall vom 25.11.2026 wurde fristgerecht gemeldet.",
+      "owner": "Datenschutzbeauftragter",
+      "assessed_at": "2026-11-27T08:00:00+01:00",
+      "assessed_by": "Datenschutzbeauftragter",
+      "evidence_refs": [
+        "EV-0005"
+      ]
+    },
+    "DSGVO-032-SICHERHEIT": {
+      "gap": "offen",
+      "rationale": "Noch nicht bewertet. Steht nach dem Abschluss der Netzsegmentierung an.",
+      "owner": "Leitung IT-Betrieb"
+    },
+    "CROSS-INCIDENT-001": {
+      "gap": "teil",
+      "rationale": "Ein gemeinsamer Vorfallprozess existiert, deckt aber die DSGVO-Meldung noch nicht in derselben Kette ab.",
+      "owner": "Leitung Informationssicherheit",
+      "target_date": "2027-03-31",
+      "assessed_at": "2026-11-20T11:20:00+01:00",
+      "assessed_by": "Leitung Informationssicherheit"
+    },
+    "AIACT-002-KLASSIFIZIERUNG": {
+      "gap": "nicht_anwendbar",
+      "rationale": "Das Prognosemodell im Netzbetrieb ist nach eigener Prüfung kein Hochrisiko-System nach Anhang III. Die Einordnung wird erneut geprüft, sobald die Omnibus-Fassung anwendbar ist, siehe FRIST-AIACT-900-HOCHRISIKO-ANHANG3.",
+      "owner": "Leitung Informationssicherheit",
+      "assessed_at": "2026-11-20T11:40:00+01:00",
+      "assessed_by": "Leitung Informationssicherheit",
+      "review_due": "2027-06-30"
+    }
+  },
+  "evidence": [
+    {
+      "evidence_id": "EV-0001",
+      "title": "Beschluss der Geschäftsführung zur Cybersicherheitsverantwortung",
+      "covers": [
+        "NIS2-020-GOVERNANCE"
+      ],
+      "uri": "webdav://nextcloud.intern/compliance/nis2/beschluss-gf-2026-03-14.pdf",
+      "checksum": {
+        "algorithm": "sha256",
+        "value": "3b8c1f5e9a2d4c7b6e0f1a8d5c3b9e7f2a4d6c8b0e1f3a5d7c9b2e4f6a8d0c1b"
+      },
+      "collected_at": "2026-03-16T14:00:00+01:00",
+      "valid_from": "2026-03-14",
+      "approval": {
+        "status": "freigegeben",
+        "by": "Leitung Informationssicherheit",
+        "at": "2026-03-16T14:05:00+01:00"
+      },
+      "note": "Ein Beschluss belegt einen Zeitpunkt. Er altert nicht von sich aus, deshalb kein Intervall und kein valid_until."
+    },
+    {
+      "evidence_id": "EV-0002",
+      "title": "Quartalsbericht Informationssicherheit an das Leitungsorgan, Q3 2026",
+      "covers": [
+        "NIS2-020-GOVERNANCE",
+        "NIS2-021-DOKU"
+      ],
+      "uri": "webdav://nextcloud.intern/compliance/berichte/isb-q3-2026.pdf",
+      "checksum": {
+        "algorithm": "sha256",
+        "value": "7f2a4d6c8b0e1f3a5d7c9b2e4f6a8d0c1b3b8c1f5e9a2d4c7b6e0f1a8d5c3b9e"
+      },
+      "collected_at": "2026-10-05T09:00:00+02:00",
+      "valid_from": "2026-10-05",
+      "valid_until": "2027-01-05",
+      "review_interval": {
+        "every": 3,
+        "unit": "months"
+      },
+      "interval_basis": "eigene_festlegung",
+      "approval": {
+        "status": "freigegeben",
+        "by": "Leitung Informationssicherheit",
+        "at": "2026-10-05T09:30:00+02:00"
+      },
+      "note": "Quartalsweise aus eigener Festlegung. NIS-2 nennt kein Berichtsintervall."
+    },
+    {
+      "evidence_id": "EV-0003",
+      "title": "Protokoll der Meldeübung vom 08.09.2026",
+      "covers": [
+        "NIS2-023-MELDUNG",
+        "NIS2-021b-IR",
+        "CROSS-INCIDENT-001"
+      ],
+      "uri": "webdav://nextcloud.intern/compliance/uebungen/meldeuebung-2026-09-08.pdf",
+      "checksum": {
+        "algorithm": "sha256",
+        "value": "1b3b8c1f5e9a2d4c7b6e0f1a8d5c3b9e7f2a4d6c8b0e1f3a5d7c9b2e4f6a8d0c"
+      },
+      "collected_at": "2026-09-09T11:00:00+02:00",
+      "valid_from": "2026-09-08",
+      "valid_until": "2027-09-08",
+      "review_interval": {
+        "every": 12,
+        "unit": "months"
+      },
+      "interval_basis": "eigene_festlegung",
+      "approval": {
+        "status": "freigegeben",
+        "by": "Leitung IT-Betrieb",
+        "at": "2026-09-09T11:30:00+02:00"
+      },
+      "note": "Belegt drei Anforderungen gleichzeitig. Genau dafür ist der Nachweis ein eigenes Objekt."
+    },
+    {
+      "evidence_id": "EV-0004",
+      "title": "Rezertifizierungsprotokoll Berechtigungen, Durchlauf Q2 2026",
+      "covers": [
+        "NIS2-021i-IAM",
+        "CROSS-IAM-001"
+      ],
+      "uri": "webdav://nextcloud.intern/compliance/iam/rezert-2026-q2.xlsx",
+      "checksum": {
+        "algorithm": "sha256",
+        "value": "9b2e4f6a8d0c1b3b8c1f5e9a2d4c7b6e0f1a8d5c3b9e7f2a4d6c8b0e1f3a5d7c"
+      },
+      "collected_at": "2026-06-30T16:00:00+02:00",
+      "valid_from": "2026-06-30",
+      "valid_until": "2026-09-30",
+      "review_interval": {
+        "every": 3,
+        "unit": "months"
+      },
+      "interval_basis": "eigene_festlegung",
+      "approval": {
+        "status": "freigegeben",
+        "by": "Leitung IT-Betrieb",
+        "at": "2026-07-01T09:00:00+02:00"
+      },
+      "note": "Abgelaufen. Der Validator meldet das, obwohl die Bewertung nicht auf ja steht."
+    },
+    {
+      "evidence_id": "EV-0005",
+      "title": "Meldung an die Aufsichtsbehörde zum Vorfall INC-2026-004",
+      "covers": [
+        "DSGVO-033-MELDEPFLICHT"
+      ],
+      "uri": "webdav://nextcloud.intern/compliance/dsgvo/meldung-2026-11-26.pdf",
+      "checksum": {
+        "algorithm": "sha256",
+        "value": "5d7c9b2e4f6a8d0c1b3b8c1f5e9a2d4c7b6e0f1a8d5c3b9e7f2a4d6c8b0e1f3a"
+      },
+      "collected_at": "2026-11-26T15:30:00+01:00",
+      "valid_from": "2026-11-26",
+      "approval": {
+        "status": "freigegeben",
+        "by": "Datenschutzbeauftragter",
+        "at": "2026-11-26T15:45:00+01:00"
+      }
+    }
+  ],
+  "deadline_state": {
+    "FRIST-NIS2-900-REGISTRIERUNG": {
+      "owner": "Leitung Informationssicherheit",
+      "last_fulfilled": "2025-03-12T10:00:00+01:00",
+      "note": "Registrierung beim BSI erfolgt."
+    },
+    "FRIST-NIS2-902-KRITIS-NACHWEIS": {
+      "owner": "Leitung Informationssicherheit",
+      "target_date": "2028-06-30",
+      "note": "Der erste Termin wird vom BSI im Einvernehmen mit dem BBK gesetzt und liegt noch nicht vor. Das Zieldatum ist eigene Planung, kein Termin aus dem Rechtsakt."
+    },
+    "FRIST-NIS2-023b-MELDUNG": {
+      "owner": "Leitung IT-Betrieb",
+      "evidence_refs": [
+        "EV-0003"
+      ]
+    }
+  },
+  "incidents": [
+    {
+      "incident_id": "INC-2026-004",
+      "title": "Unbefugter Zugriff auf ein Kundenportal-Backend",
+      "events": {
+        "kenntnis_sicherheitsvorfall": "2026-11-24T06:40:00+01:00",
+        "bekanntwerden_datenschutzverletzung": "2026-11-24T09:10:00+01:00"
+      },
+      "submissions": {
+        "FRIST-NIS2-023a-FRUEHWARNUNG": {
+          "submitted_at": "2026-11-24T11:20:00+01:00",
+          "reference": "BSI-MELD-2026-114872",
+          "by": "Leitung IT-Betrieb"
+        },
+        "FRIST-NIS2-023b-MELDUNG": {
+          "submitted_at": "2026-11-26T14:05:00+01:00",
+          "reference": "BSI-MELD-2026-114872-02",
+          "by": "Leitung IT-Betrieb"
+        },
+        "FRIST-DSGVO-033-AUFSICHTSBEHOERDE": {
+          "submitted_at": "2026-11-26T15:30:00+01:00",
+          "reference": "UNABH-DSZ-SL-2026-0912",
+          "by": "Datenschutzbeauftragter",
+          "evidence_refs": [
+            "EV-0005"
+          ]
+        }
+      },
+      "status": "andauernd",
+      "note": "Ein Ereignis, zwei Ketten mit zwei Adressaten. Die Kenntnis des Sicherheitsvorfalls und das Bekanntwerden der Datenschutzverletzung liegen zweieinhalb Stunden auseinander, also laufen die Uhren versetzt. Die Abschlussmeldung nach NIS-2 steht noch aus; weil der Vorfall andauert, tritt eine Fortschrittsmeldung an ihre Stelle."
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-11-20T09:15:00+01:00",
+      "by": "Leitung Informationssicherheit",
+      "action": "scope_set",
+      "to": [
+        "NIS-2",
+        "DSGVO",
+        "EU AI Act",
+        "CROSS"
+      ],
+      "note": "Betroffenheits-Check durchgeführt."
+    },
+    {
+      "at": "2026-11-20T10:30:00+01:00",
+      "by": "Leitung Informationssicherheit",
+      "action": "assessment_set",
+      "target": "NIS2-020-GOVERNANCE",
+      "from": null,
+      "to": "ja"
+    },
+    {
+      "at": "2026-11-20T10:45:00+01:00",
+      "by": "Leitung Informationssicherheit",
+      "action": "assessment_set",
+      "target": "NIS2-023-MELDUNG",
+      "from": null,
+      "to": "teil"
+    },
+    {
+      "at": "2026-11-24T11:20:00+01:00",
+      "by": "Leitung IT-Betrieb",
+      "action": "incident_opened",
+      "target": "INC-2026-004"
+    },
+    {
+      "at": "2026-11-24T11:25:00+01:00",
+      "by": "Leitung IT-Betrieb",
+      "action": "incident_submitted",
+      "target": "INC-2026-004",
+      "to": "FRIST-NIS2-023a-FRUEHWARNUNG",
+      "note": "Frühwarnung abgegeben, 4 Stunden 40 Minuten nach Kenntnis."
+    },
+    {
+      "at": "2026-11-26T15:30:00+01:00",
+      "by": "Datenschutzbeauftragter",
+      "action": "incident_submitted",
+      "target": "INC-2026-004",
+      "to": "FRIST-DSGVO-033-AUFSICHTSBEHOERDE"
+    },
+    {
+      "at": "2026-11-27T08:00:00+01:00",
+      "by": "Datenschutzbeauftragter",
+      "action": "assessment_set",
+      "target": "DSGVO-033-MELDEPFLICHT",
+      "from": "teil",
+      "to": "ja",
+      "note": "Nach der fristgerechten Meldung vom 26.11."
+    },
+    {
+      "at": "2026-11-27T08:05:00+01:00",
+      "by": "Datenschutzbeauftragter",
+      "action": "correction",
+      "corrects": 1,
+      "note": "Der Eintrag nennt als Bewerter die Leitung Informationssicherheit; die Bewertung hat der Datenschutzbeauftragte vorgenommen. Der alte Eintrag bleibt stehen, weil eine Historie, aus der man löschen kann, keine ist."
+    }
+  ],
+  "updated": "2026-11-27T08:05:00+01:00"
+}
