@@ -733,15 +733,62 @@ def main():
     # auf eine Version festlegen.
     # ------------------------------------------------------------------
     data_root = os.path.join(out, "data")
-    for folder in (model_version, "latest"):
+
+    def schreibe_version(folder, daten, schema_daten):
         d = os.path.join(data_root, folder)
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "bam_database.json"), "w", encoding="utf-8") as fh:
-            json.dump(db, fh, ensure_ascii=False, indent=2)
-        if schema:
+            json.dump(daten, fh, ensure_ascii=False, indent=2)
+        if schema_daten:
             with open(os.path.join(d, "bam-database.schema.json"), "w",
                       encoding="utf-8") as fh:
-                json.dump(schema, fh, ensure_ascii=False, indent=2)
+                json.dump(schema_daten, fh, ensure_ascii=False, indent=2)
+
+    eintraege = []
+
+    # Fruehere Modellversionen aus archive/. Eine veroeffentlichte Zitation
+    # wie BAM:NIS2-023-MELDUNG@2.0 muss aufloesbar bleiben, siehe
+    # docs/IDENTIFIERS.md. Bis 3.0 schrieb dieser Bau nur die aktuelle
+    # Version, sodass ein Ersetzen des Verzeichnisses auf dem Server die
+    # aelteren Staende mitnahm. Jetzt entstehen sie bei jedem Lauf.
+    archiv = os.path.join(os.path.dirname(os.path.abspath(__file__)), "archive")
+    if os.path.isdir(archiv):
+        for name in sorted(os.listdir(archiv)):
+            if not (name.startswith("bam_database-") and name.endswith(".json")):
+                continue
+            alt_version = name[len("bam_database-"):-len(".json")]
+            if alt_version == model_version:
+                continue
+            with open(os.path.join(archiv, name), encoding="utf-8") as fh:
+                alt = json.load(fh)
+            alt_schema = None
+            sp = os.path.join(archiv, f"bam-database-{alt_version}.schema.json")
+            if os.path.isfile(sp):
+                with open(sp, encoding="utf-8") as fh:
+                    alt_schema = json.load(fh)
+            schreibe_version(alt_version, alt, alt_schema)
+            eintrag = {
+                "version": alt_version,
+                "released": alt.get("released"),
+                "objects": len(alt.get("objects") or []),
+                "database": f"{BASE_URL}/data/{alt_version}/bam_database.json",
+            }
+            if alt_schema:
+                eintrag["schema"] = (f"{BASE_URL}/data/{alt_version}/"
+                                     "bam-database.schema.json")
+            eintraege.append(eintrag)
+
+    schreibe_version(model_version, db, schema)
+    schreibe_version("latest", db, schema)
+    eintraege.append({
+        "version": model_version,
+        "released": released,
+        "objects": len(objects),
+        "database": f"{BASE_URL}/data/{model_version}/bam_database.json",
+        "schema": f"{BASE_URL}/data/{model_version}/bam-database.schema.json",
+    })
+    eintraege.sort(key=lambda x: [int(t) for t in str(x["version"]).split(".")
+                                  if t.isdigit()])
 
     with open(os.path.join(data_root, "index.json"), "w", encoding="utf-8") as fh:
         json.dump({
@@ -754,13 +801,7 @@ def main():
             "note": ("Eine Modellversion bezeichnet den Stand des Datenmodells. "
                      "Release-Nummern des Repositorys sind davon unabhaengig; "
                      "den genauen Stand bestimmen version und released zusammen."),
-            "versions": [{
-                "version": model_version,
-                "released": released,
-                "objects": len(objects),
-                "database": f"{BASE_URL}/data/{model_version}/bam_database.json",
-                "schema": f"{BASE_URL}/data/{model_version}/bam-database.schema.json",
-            }],
+            "versions": eintraege,
             "latest": {
                 "database": f"{BASE_URL}/data/latest/bam_database.json",
                 "schema": f"{BASE_URL}/data/latest/bam-database.schema.json",
