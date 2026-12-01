@@ -8,3 +8,6 @@ state/
 export/
 __pycache__/
 *.pyc
+
+# Bauergebnis von build_ids.py (Compliance Trace)
+public/

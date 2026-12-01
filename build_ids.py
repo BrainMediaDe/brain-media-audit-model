@@ -80,8 +80,8 @@ def page(title, description, canonical, body, depth):
   <ul class="nav-links">
     <li><a href="{BASE_URL}/">Alle BAM-IDs</a></li>
     <li><a href="{SITE_URL}/executable_compliance.html">Executable Compliance</a></li>
-    <li><a href="{SITE_URL}/compliance-delta.html">Compliance Delta</a></li>
     <li><a href="{SITE_URL}/compliance-complete.html">Compliance Complete</a></li>
+    <li><a href="{SITE_URL}/compliance-delta.html">Compliance Delta</a></li>
     <li><a href="{SITE_URL}/" class="nav-cta">Brain-Media.de &rarr;</a></li>
   </ul>
   <button class="nav-toggle" aria-label="Men&uuml;" onclick="toggleNav()">
@@ -91,8 +91,8 @@ def page(title, description, canonical, body, depth):
 <nav class="nav-drawer" id="nav-drawer">
   <a href="{BASE_URL}/">Alle BAM-IDs</a>
   <a href="{SITE_URL}/executable_compliance.html">Executable Compliance</a>
-  <a href="{SITE_URL}/compliance-delta.html">Compliance Delta</a>
   <a href="{SITE_URL}/compliance-complete.html">Compliance Complete</a>
+  <a href="{SITE_URL}/compliance-delta.html">Compliance Delta</a>
   <a href="{SITE_URL}/bibliothek.html">Bibliothek</a>
   <a href="{SITE_URL}/blog.html">Blog</a>
   <a href="https://github.com/BrainMediaDe/brain-media-audit-model">GitHub-Repository</a>
