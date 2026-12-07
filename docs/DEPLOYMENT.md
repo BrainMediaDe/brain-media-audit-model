@@ -274,7 +274,7 @@ Dieses Deployment ist **Einzelplatz** und ohne Authentifizierung
 gedacht fuer den internen Gebrauch, etwa in der eigenen
 Compliance-Abteilung. Mandantenfaehigkeit, Rollen und eine
 Rechteverwaltung sind nicht Bestandteil von BAM Core 3.0;
-Mandantenfaehigkeit ist fuer 3.1 vorgesehen.
+Mandantenfaehigkeit ist fuer 3.2 vorgesehen.
 
 Falls Sie BAM Core fuer mehrere Kunden/Mandanten als Dienst
 anbieten moechten: Beachten Sie, dass dies gemaess AGPLv3 §13

@@ -227,6 +227,12 @@ let DB_DL = {};"""
 
 NEW_CONFIG = """// Einzeldatei-Fassung: das Datenmodell steckt in dieser Datei.
 // Es gibt kein API_BASE und keinen req(), weil es keinen Server gibt.
+//
+// IS_FILE bleibt stehen und ist hier immer wahr. Damit kehrt
+// initState() sofort zurueck, STATE_ID bleibt null, und der
+// Bewertungsstand liegt wie gehabt im Browser. Die Einzeldatei
+// braucht keinen Server und bekommt auch keinen.
+const IS_FILE = true;
 const DB = JSON.parse(document.getElementById('bam-db').textContent);
 
 // ALL_OBJECTS ist das vollstaendige Modell, OBJECTS der gewaehlte
@@ -274,6 +280,7 @@ OLD_INIT = """async function init() {
     DB_DL = dl||{};
     GAPS = loadGaps();
     ISOIMPL = loadIsoImpl();
+    await initState();
     buildOverview();
     buildControls();
     buildGapCheck();

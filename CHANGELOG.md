@@ -18,6 +18,79 @@ werden nicht wiederverwendet und nicht gelöscht.
 
 ---
 
+## [3.1.0] – 2026-12-07
+
+**Modellversion bleibt 3.0. Der Zustand liegt jetzt auf dem Server.**
+Geändert hat sich die Implementierung, nicht der Kanon. Es gibt dafür
+keine neue Modellversion, keine neue DOI und keine Zitation, die
+nachgezogen werden müsste.
+
+3.0 hat Kanon und Zustand getrennt, aber geschrieben wurde der Zustand
+weiter im Browser. Für die Einzeldatei ist das stimmig. Für eine
+Betriebsumgebung war es der Punkt, an dem die Trennung nichts mehr
+trug: Zwei Browser führten zwei Stände, eine Prüfung prüfte den
+zuletzt abgelegten statt den geltenden, eine Sicherung sicherte
+denselben alten Stand, und ein abgelaufener Nachweis fiel niemandem
+auf, solange niemand exportierte.
+
+### Neu
+
+- **`bam_state.py`**, der Zustandsspeicher. Eine Datei je
+  Organisation, gelesen und geschrieben unter einer exklusiven
+  Dateisperre, atomar ausgetauscht, bei jedem Schreibzugriff gegen
+  `schema/bam-state.schema.json` geprüft.
+- **15 Endpunkte unter `/api/v2/state`** für Bewertungen,
+  Anwendungsbereich, Nachweise, Vorfälle und Berichtigungen, dazu
+  `GET /api/v2/state/<id>/findings`, das dieselbe fachliche Prüfung
+  liefert wie `validate_state.py` auf der Kommandozeile. Die Liste
+  steht im README.
+- **Verlorene Änderungen werden verhindert.** Jede Antwort trägt einen
+  `ETag`; wer ihn als `If-Match` mitschickt, bekommt seine Änderung
+  nur, wenn sie noch auf denselben Stand trifft, sonst `409`.
+- **Bezeichner werden gegen den Kanon geprüft.** Das Schema prüft nur
+  die Form eines Bezeichners; `NIS2-999-ERFUNDEN` besteht sie und
+  steht trotzdem in keinem Kanon. Geprüft wird nur, was der jeweilige
+  Vorgang anfasst, damit ein Zustand nach einem Modell-Update
+  bearbeitbar bleibt.
+- **Jeder Vorgang schreibt seinen Historieneintrag**, nicht der
+  Export. Beim Speichern mehrerer Bewertungen auf einmal entsteht ein
+  Eintrag je tatsächlich geänderter Bewertung, nicht einer für den
+  Schwung.
+- **`withdrawn_at` bei Nachweisen.** Ein zurückgezogener Nachweis
+  bleibt in der Datei stehen, denn er hat einmal eine Bewertung
+  getragen. Er belegt ab diesem Zeitpunkt nichts mehr: Eine Bewertung
+  "erfüllt", deren einziger Beleg zurückgezogen wurde, meldet
+  `validate_state.py` wieder als Selbstauskunft.
+
+### Geändert
+
+- Das Dashboard erkennt selbst, welche Betriebsart gilt. Nimmt der
+  Server den Zustand an, schreibt es dorthin; sonst arbeitet es wie
+  vor 3.1 im Browser.
+- Die Export-Endpunkte bleiben zustandslos. Ein Arbeitspapier soll
+  sich auch aus einem Stand erzeugen lassen, der nirgends gespeichert
+  ist.
+- Das Abbild legt `/app/state` an und übereignet es dem Dienstkonto.
+  Ein benanntes Volume übernimmt die Rechte aus dem Abbild; fehlte das
+  Verzeichnis dort, gehörte das Volume root und der Dienst hätte nicht
+  hineinschreiben können.
+
+### Entfernt
+
+- `BAM_EXPORT_DIR`. Die Variable stand seit 3.0 im Abbild und wurde
+  von keinem Endpunkt benutzt. Exporte gehen an den Browser.
+  `BAM_STATE_DIR` wird mit diesem Release eingelöst.
+
+### Preis
+
+Die API war bis hierher rein lesend, und das war eine Vereinfachung
+mit Wert. Wer sie aufgibt, handelt sich Sperren und mehr
+Angriffsfläche ein. Gleichzeitige Schreibzugriffe sind weiterhin nicht
+möglich, sie werden serialisiert. Mandantenfähigkeit bleibt
+offen und verschiebt sich auf Modellversion 3.2.
+
+---
+
 ## [3.0] – 2026-11-29
 
 **Modellversion 3.0, Schema 2.0. Die Zustandswende.** Der Kanon

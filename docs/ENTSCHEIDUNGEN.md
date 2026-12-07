@@ -162,13 +162,13 @@ Das ist mehr Arbeit und die ehrlichere Variante.
 
 ---
 
-## E-6: Mandantenfähigkeit ist 3.1, nicht 3.0
+## E-6: Mandantenfähigkeit ist die nächste Modellversion, nicht 3.0
 
 **Gültig ab 3.0.**
 
 3.0 liefert die Trennung von Kanon und Zustand und den Evidence
 Layer. Mehrere Organisationen, Rollen, Freigabeworkflow und ein
-revisionssicheres Protokoll folgen in 3.1.
+revisionssicheres Protokoll folgen danach.
 
 **Grund.** Die Roadmap führte Mandantenfähigkeit als 3.0 und den
 Instanz-Layer als 2.2, setzte aber selbst fest: ohne getrennten
@@ -176,7 +176,7 @@ Zustand kein Mehrbenutzerbetrieb. Die Reihenfolge stand also schon
 fest, nur die Nummern nicht.
 
 Dazu kommt E-2. Mandantenfähigkeit heißt gleichzeitige
-Schreibzugriffe, und die gehen mit einer Datei nicht. 3.1 braucht
+Schreibzugriffe, und die gehen mit einer Datei nicht. Sie braucht
 deshalb einen anderen Speicher, und das ist eine eigene
 Entscheidung mit eigenem Preis. Sie in dieselbe Version zu packen
 hieße, zwei Brüche in einem Schritt zu machen und keinen davon
@@ -192,7 +192,15 @@ Voraussetzung für den, der nur wissen will, wo er steht.
 Dateien und muss selbst dafür sorgen, dass nicht zwei Personen
 gleichzeitig in derselben arbeiten. Für einen Berater mit einer
 Handvoll Mandanten ist das zumutbar. Für eine Prüfungsgesellschaft
-nicht, und die wartet auf 3.1.
+nicht, und die wartet auf die Mandantenfähigkeit.
+
+**Nachtrag, Release 3.1.0.** Diese Entscheidung nannte dafür
+ursprünglich die Modellversion 3.1. Die schreibende Zustands-API kam
+als Release 3.1.0 und ließ die Modellversion bei 3.0, weil sie die
+Implementierung ändert und nicht den Kanon. Um zwei Dinge namens 3.1
+zu vermeiden, trägt die Mandantenfähigkeit jetzt die Modellversion
+3.2. An der Entscheidung selbst ändert das nichts: Sie kommt nach der
+Zustandswende, nicht mit ihr.
 
 ---
 
@@ -216,3 +224,32 @@ Objekte.
 **Preis.** Die Angabe muss gepflegt werden, und eine falsche Angabe
 ist schlimmer als keine. Deshalb prüft der Validator sie, statt sie
 nur zu dokumentieren.
+
+---
+
+## E-8: Die schreibende Zustands-API gehört in BAM Core
+
+**Gültig ab Release 3.1.0.**
+
+Den Zustand schreibt BAM Core, nicht BAM Infrastructure. Die
+Betriebsumgebung setzt `BAM_STATE_DIR`, bindet einen beschreibbaren
+Ordner ein und tut sonst nichts zur Sache.
+
+**Grund.** Die naheliegende Alternative war ein eigener kleiner
+Schreibdienst in der Umgebung. Er wäre schneller gebaut gewesen und
+hätte den Kern unberührt gelassen. Dann gäbe es aber zwei Umsetzungen
+desselben Zustandsformats, eine im Core für die Prüfung und eine in
+der Umgebung für das Schreiben, und zwei Umsetzungen desselben
+Formats laufen auseinander. Dazu kommt, dass das Dashboard aus dem
+Core kommt: Ein Endpunkt, den nur die Umgebung kennt, hieße ein
+Speichern-Knopf, der in der Einzeldatei ins Leere greift.
+
+**Preis.** Die API war bis dahin rein lesend, und das war eine
+Vereinfachung mit Wert. Mit dem Schreiben kommen Dateisperren, die
+Prüfung jedes Schreibzugriffs und eine größere Angriffsfläche. Wer
+BAM Core im Netz erreichbar macht, muss ab hier über Zugriffsschutz
+nachdenken, und zwar auch dann, wenn er nur lesen lassen will.
+
+**Nicht aufgegeben.** Ohne beschreibbares Zustandsverzeichnis
+antwortet die API mit 503 und das Dashboard arbeitet im Browser
+weiter. Die Einzeldatei kennt keinen Server und bekommt auch keinen.

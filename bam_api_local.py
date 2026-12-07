@@ -10,11 +10,12 @@ Siehe LICENSE-Datei im Repository-Root.
 Teil von "Brain-Media Audit Model (BAM) Core"
 https://github.com/BrainMediaDe/brain-media-audit-model
 
-BAM Core 2.0.4
+BAM Core 3.1
 
-Minimale lokale REST-API fuer bam_dashboard.html (Single-User,
-ohne Multi-Tenant, ohne Authentifizierung). Liest bam_database.json
-und stellt die Inhalte unter /api/v2 bereit.
+Lokale REST-API fuer bam_dashboard.html (Einzelplatz, ohne
+Mandanten, ohne Authentifizierung). Liest den Kanon aus
+bam_database.json und stellt ihn unter /api/v2 bereit; seit 3.1
+schreibt sie ausserdem den Bewertungsstand, siehe bam_state.py.
 
 Fuer produktiven Betrieb auf einem eigenen Server siehe
 docs/DEPLOYMENT.md.
@@ -26,11 +27,13 @@ Starten:
 
 import json
 import os
+from datetime import date, datetime
 from pathlib import Path
 from flask import Flask, jsonify, request, send_from_directory, Response
 from flask_cors import CORS
 
 import bam_export
+import bam_state
 
 BASE_DIR = Path(__file__).parent
 
@@ -43,12 +46,12 @@ BASE_DIR = Path(__file__).parent
 # wirkungslos.
 DB_PATH = Path(os.environ.get("BAM_DB") or (BASE_DIR / "bam_database.json"))
 
-# Ordner fuer Zustandsdateien und Exporte, falls gesetzt. Sie werden
-# hier noch nicht beschrieben; die schreibende API steht aus. Die
-# Angaben stehen trotzdem schon hier, damit eine Installation sie
-# einmal setzt und nicht zweimal.
+# Ordner fuer die Zustandsdateien. Eine Datei je Organisation, siehe
+# bam_state.py. Ist der Ordner nicht beschreibbar, etwa weil ein
+# Container ihn nur lesend eingebunden hat, antworten die schreibenden
+# Endpunkte mit 503 und das Dashboard arbeitet wie vor 3.1 im Browser
+# weiter.
 STATE_DIR = Path(os.environ.get("BAM_STATE_DIR") or (BASE_DIR / "state"))
-EXPORT_DIR = Path(os.environ.get("BAM_EXPORT_DIR") or (BASE_DIR / "export"))
 
 if not DB_PATH.is_file():
     raise SystemExit(
@@ -232,10 +235,10 @@ def get_meta():
 # EXPORT (ab 2.0.3)
 #
 # Die Endpunkte sind zustandslos: der Bewertungsstand wird im Request
-# uebergeben, nicht gespeichert. BAM Core 2.0.x haelt den Zustand im
-# Browser (localStorage); eine serverseitige Persistenz kommt erst mit
-# dem Instanz-Layer in 2.2. POST bedeutet hier also "Daten mitgeben",
-# nicht "Daten anlegen".
+# uebergeben, nicht gespeichert. Das bleibt so, auch neben der
+# schreibenden Zustands-API weiter unten, denn ein Export soll sich
+# auch aus einem Stand erzeugen lassen, der nirgends gespeichert ist.
+# POST bedeutet hier also "Daten mitgeben", nicht "Daten anlegen".
 # ─────────────────────────────────────────────────────────────────
 
 MIME = {
@@ -344,6 +347,378 @@ def get_export_gap():
         "organisation": request.args.get("organisation", ""),
         "assessor": request.args.get("assessor", ""),
         "note": request.args.get("note", ""),
+    })
+
+
+# ─────────────────────────────────────────────────────────────────
+# ZUSTAND (ab 3.1)
+#
+# Bis 3.0 lag der Bewertungsstand im Browser und wurde von Hand
+# exportiert. Diese Endpunkte schreiben ihn dorthin, wo er hingehoert.
+# Die Mechanik steht in bam_state.py, hier liegt nur die Zuordnung von
+# Vorgang zu Historieneintrag.
+#
+# Ohne beschreibbares Zustandsverzeichnis antworten die schreibenden
+# Endpunkte mit 503, und das Dashboard arbeitet weiter wie bisher.
+# Die Einzeldatei soll funktionieren, auch wenn kein Server laeuft.
+# ─────────────────────────────────────────────────────────────────
+
+STORE = bam_state.Zustandsspeicher(STATE_DIR)
+
+
+def _state_fehler(e):
+    antwort = {"error": e.text}
+    if e.details:
+        antwort["details"] = e.details
+    return jsonify(antwort), e.status
+
+
+@app.errorhandler(bam_state.StateFehler)
+def _handle_state_fehler(e):
+    return _state_fehler(e)
+
+
+def _rumpf():
+    daten = request.get_json(silent=True)
+    if not isinstance(daten, dict):
+        raise bam_state.StateFehler(
+            "Es wurde kein JSON-Objekt mitgeschickt.", status=400)
+    return daten
+
+
+def _if_match():
+    wert = request.headers.get("If-Match", "").strip('"')
+    return wert or None
+
+
+def _pruefe_bam_ids(ids, wo):
+    """Verweist der Vorgang auf Anforderungen, die es wirklich gibt?
+
+    Das Schema prueft nur die Form eines Bezeichners. NIS2-999-ERFUNDEN
+    besteht diese Pruefung und steht trotzdem in keinem Kanon. Geprueft
+    wird nur, was dieser Vorgang anfasst, nicht die ganze Datei: Sonst
+    liesse sich ein Zustand nach einem Modell-Update nicht mehr
+    bearbeiten, nur weil er noch auf ein entferntes Objekt zeigt.
+    """
+    bekannt = {o.get("bam_id") for o in load_db().get("objects") or []}
+    unbekannt = [i for i in ids if i not in bekannt]
+    if unbekannt:
+        raise bam_state.StateFehler(
+            f"{wo}: im Kanon nicht vorhanden: {', '.join(sorted(unbekannt))}",
+            status=422)
+
+
+def _mit_etag(daten, etag, status=200):
+    antwort = jsonify(daten)
+    antwort.status_code = status
+    antwort.headers["ETag"] = f'"{etag}"'
+    return antwort
+
+
+@app.route("/api/v2/state", methods=["GET"])
+def get_state_liste():
+    return jsonify({
+        "writable": STORE.schreibbar(),
+        "dir": str(STATE_DIR),
+        "states": STORE.liste(),
+    })
+
+
+@app.route("/api/v2/state", methods=["POST"])
+def post_state():
+    rumpf = _rumpf()
+    sid = (rumpf.get("id") or "").strip()
+    organisation = (rumpf.get("organisation") or "").strip()
+    if not organisation:
+        raise bam_state.StateFehler(
+            "Ohne Namen der Organisation nicht anlegbar.", status=400)
+    db = load_db()
+    canon = rumpf.get("canon") or {
+        "model_version": db.get("version"),
+        "released": db.get("released"),
+    }
+    daten, etag = STORE.neu(sid, organisation, canon, rumpf.get("note"))
+    return _mit_etag(daten, etag, status=201)
+
+
+@app.route("/api/v2/state/<sid>", methods=["GET"])
+def get_state(sid):
+    daten, etag = STORE.lies(sid)
+    return _mit_etag(daten, etag)
+
+
+@app.route("/api/v2/state/<sid>", methods=["PUT"])
+def put_state(sid):
+    """Vollstaendiger Austausch, etwa nach einem Import.
+
+    Die vorhandene Historie wird nicht verworfen, sondern dem neuen
+    Stand vorangestellt. Eine Historie, die ein Import loeschen kann,
+    traegt nichts.
+    """
+    neu = _rumpf()
+
+    def ersetzen(alt):
+        if alt is not None:
+            vorher = alt.get("history") or []
+            nachher = neu.get("history") or []
+            if len(nachher) < len(vorher):
+                neu["history"] = vorher + nachher
+        return neu, bam_state.eintrag(
+            "scope_set", note="Zustand vollstaendig ersetzt.")
+
+    daten, etag = STORE.aendere(sid, ersetzen, if_match=_if_match(),
+                                anlegen=True)
+    return _mit_etag(daten, etag)
+
+
+@app.route("/api/v2/state/<sid>/assessments", methods=["PUT"])
+def put_assessments(sid):
+    """Alle Bewertungen auf einmal.
+
+    Das Dashboard haelt den Stand waehrend der Sitzung im Browser und
+    speichert ihn gesammelt. Ein Aufruf je Anforderung waere bei 59
+    Objekten eine Flut von Anfragen fuer einen einzigen Vorgang des
+    Anwenders. Die Historie bleibt trotzdem fein: Sie bekommt einen
+    Eintrag je tatsaechlich geaenderter Bewertung, nicht einen fuer
+    den Schwung.
+    """
+    rumpf = _rumpf()
+    neu = rumpf.get("assessments")
+    if not isinstance(neu, dict):
+        raise bam_state.StateFehler(
+            "Es fehlt das Feld 'assessments' mit den Bewertungen.", status=400)
+    _pruefe_bam_ids(list(neu), "Bewertungen")
+    by = rumpf.get("assessed_by")
+
+    def setzen(z):
+        alt = z.get("assessments") or {}
+        eintraege = []
+        for bid, a in neu.items():
+            vorher = alt.get(bid, {}).get("gap")
+            nachher = (a or {}).get("gap")
+            if vorher != nachher:
+                eintraege.append(bam_state.eintrag(
+                    "assessment_set", bid, vorher, nachher, by=by))
+        for bid in alt:
+            if bid not in neu:
+                eintraege.append(bam_state.eintrag(
+                    "assessment_cleared", bid, alt[bid].get("gap"), None))
+        z["assessments"] = neu
+        return z, eintraege
+
+    daten, etag = STORE.aendere(sid, setzen, if_match=_if_match())
+    return _mit_etag(daten, etag)
+
+
+@app.route("/api/v2/state/<sid>/assessments/<bam_id>", methods=["PUT"])
+def put_assessment(sid, bam_id):
+    rumpf = _rumpf()
+    if "gap" not in rumpf:
+        raise bam_state.StateFehler(
+            "Eine Bewertung ohne Feld 'gap' ist keine Bewertung.", status=400)
+    _pruefe_bam_ids([bam_id], "Bewertung")
+
+    def setzen(z):
+        vorher = (z.get("assessments") or {}).get(bam_id, {}).get("gap")
+        z.setdefault("assessments", {})[bam_id] = rumpf
+        return z, bam_state.eintrag(
+            "assessment_set", bam_id, vorher, rumpf.get("gap"),
+            by=rumpf.get("assessed_by"))
+
+    daten, etag = STORE.aendere(sid, setzen, if_match=_if_match())
+    return _mit_etag(daten, etag)
+
+
+@app.route("/api/v2/state/<sid>/assessments/<bam_id>", methods=["DELETE"])
+def delete_assessment(sid, bam_id):
+    def loeschen(z):
+        vorher = (z.get("assessments") or {}).pop(bam_id, None)
+        if vorher is None:
+            raise bam_state.StateFehler(
+                f"Fuer {bam_id} liegt keine Bewertung vor.", status=404)
+        return z, bam_state.eintrag(
+            "assessment_cleared", bam_id, vorher.get("gap"), None)
+
+    daten, etag = STORE.aendere(sid, loeschen, if_match=_if_match())
+    return _mit_etag(daten, etag)
+
+
+@app.route("/api/v2/state/<sid>/scope", methods=["PUT"])
+def put_scope(sid):
+    rumpf = _rumpf()
+
+    def setzen(z):
+        z.setdefault("organisation", {})["scope"] = rumpf.get("scope", rumpf)
+        return z, bam_state.eintrag(
+            "scope_set", note=rumpf.get("note") or "Anwendungsbereich gesetzt.")
+
+    daten, etag = STORE.aendere(sid, setzen, if_match=_if_match())
+    return _mit_etag(daten, etag)
+
+
+@app.route("/api/v2/state/<sid>/evidence", methods=["POST"])
+def post_evidence(sid):
+    rumpf = _rumpf()
+    eid = (rumpf.get("evidence_id") or "").strip()
+    if not eid:
+        raise bam_state.StateFehler("Ohne evidence_id nicht anlegbar.",
+                                    status=400)
+    _pruefe_bam_ids(rumpf.get("covers") or [], f"Nachweis {eid}, covers")
+
+    def anlegen(z):
+        liste = z.setdefault("evidence", [])
+        if any(e.get("evidence_id") == eid for e in liste):
+            raise bam_state.StateFehler(
+                f"Nachweis {eid} ist bereits vorhanden.", status=409)
+        liste.append(rumpf)
+        return z, bam_state.eintrag("evidence_added", eid)
+
+    daten, etag = STORE.aendere(sid, anlegen, if_match=_if_match())
+    return _mit_etag(daten, etag, status=201)
+
+
+@app.route("/api/v2/state/<sid>/evidence/<eid>", methods=["PUT"])
+def put_evidence(sid, eid):
+    rumpf = _rumpf()
+    _pruefe_bam_ids(rumpf.get("covers") or [], f"Nachweis {eid}, covers")
+
+    def aendern(z):
+        liste = z.setdefault("evidence", [])
+        for i, e in enumerate(liste):
+            if e.get("evidence_id") == eid:
+                liste[i] = {**rumpf, "evidence_id": eid}
+                return z, bam_state.eintrag("evidence_updated", eid)
+        raise bam_state.StateFehler(f"Kein Nachweis {eid}.", status=404)
+
+    daten, etag = STORE.aendere(sid, aendern, if_match=_if_match())
+    return _mit_etag(daten, etag)
+
+
+@app.route("/api/v2/state/<sid>/evidence/<eid>/withdraw", methods=["POST"])
+def post_evidence_withdraw(sid, eid):
+    """Nachweise werden zurueckgezogen, nicht geloescht.
+
+    Was einmal eine Bewertung getragen hat, verschwindet nicht
+    spurlos, sonst laesst sich spaeter nicht mehr sagen, worauf die
+    Bewertung beruhte.
+    """
+    note = (request.get_json(silent=True) or {}).get("note")
+
+    def zurueckziehen(z):
+        for e in z.get("evidence") or []:
+            if e.get("evidence_id") == eid:
+                e["withdrawn_at"] = bam_state.jetzt()
+                return z, bam_state.eintrag("evidence_withdrawn", eid,
+                                            note=note)
+        raise bam_state.StateFehler(f"Kein Nachweis {eid}.", status=404)
+
+    daten, etag = STORE.aendere(sid, zurueckziehen, if_match=_if_match())
+    return _mit_etag(daten, etag)
+
+
+@app.route("/api/v2/state/<sid>/incidents", methods=["POST"])
+def post_incident(sid):
+    rumpf = _rumpf()
+    iid = (rumpf.get("incident_id") or "").strip()
+    if not iid:
+        raise bam_state.StateFehler("Ohne incident_id nicht anlegbar.",
+                                    status=400)
+
+    def anlegen(z):
+        liste = z.setdefault("incidents", [])
+        if any(v.get("incident_id") == iid for v in liste):
+            raise bam_state.StateFehler(
+                f"Vorfall {iid} ist bereits angelegt.", status=409)
+        liste.append(rumpf)
+        return z, bam_state.eintrag("incident_opened", iid)
+
+    daten, etag = STORE.aendere(sid, anlegen, if_match=_if_match())
+    return _mit_etag(daten, etag, status=201)
+
+
+@app.route("/api/v2/state/<sid>/incidents/<iid>", methods=["PUT"])
+def put_incident(sid, iid):
+    rumpf = _rumpf()
+
+    def aendern(z):
+        for i, v in enumerate(z.get("incidents") or []):
+            if v.get("incident_id") == iid:
+                vorher = set((v.get("submissions") or {}).keys())
+                z["incidents"][i] = {**rumpf, "incident_id": iid}
+                nachher = set((rumpf.get("submissions") or {}).keys())
+                eintraege = [bam_state.eintrag(
+                    "incident_submitted", f"{iid}/{s}")
+                    for s in sorted(nachher - vorher)]
+                if rumpf.get("status") == "abgeschlossen" \
+                        and v.get("status") != "abgeschlossen":
+                    eintraege.append(bam_state.eintrag("incident_closed", iid))
+                if not eintraege:
+                    eintraege = [bam_state.eintrag("incident_opened", iid,
+                                                   note="Vorfall geaendert.")]
+                return z, eintraege
+        raise bam_state.StateFehler(f"Kein Vorfall {iid}.", status=404)
+
+    daten, etag = STORE.aendere(sid, aendern, if_match=_if_match())
+    return _mit_etag(daten, etag)
+
+
+@app.route("/api/v2/state/<sid>/corrections", methods=["POST"])
+def post_correction(sid):
+    """Eine Berichtigung nimmt nichts zurueck, sie stellt richtig.
+
+    Deshalb verlangt das Schema an dieser Stelle beides: auf welchen
+    Eintrag sie sich bezieht, und warum.
+    """
+    rumpf = _rumpf()
+    if "corrects" not in rumpf or not rumpf.get("note"):
+        raise bam_state.StateFehler(
+            "Eine Berichtigung braucht 'corrects' und 'note'.", status=400)
+
+    def berichtigen(z):
+        hist = z.get("history") or []
+        idx = rumpf["corrects"]
+        if not isinstance(idx, int) or not 0 <= idx < len(hist):
+            raise bam_state.StateFehler(
+                f"Es gibt keinen Historieneintrag {idx}.", status=404)
+        e = bam_state.eintrag("correction", rumpf.get("target"),
+                              note=rumpf["note"], by=rumpf.get("by"))
+        e["corrects"] = idx
+        return z, e
+
+    daten, etag = STORE.aendere(sid, berichtigen, if_match=_if_match())
+    return _mit_etag(daten, etag, status=201)
+
+
+@app.route("/api/v2/state/<sid>/findings", methods=["GET"])
+def get_findings(sid):
+    """Die fachliche Pruefung aus validate_state.py ueber HTTP.
+
+    Dieselbe Pruefung, die das Skript auf der Kommandozeile macht,
+    damit die zeitgesteuerte Pruefung in BAM Infrastructure nicht eine
+    zweite Umsetzung derselben Regeln braucht.
+    """
+    import validate_state
+
+    daten, etag = STORE.lies(sid)
+    db = load_db()
+    heute = request.args.get("heute")
+    heute = (datetime.strptime(heute, "%Y-%m-%d").date() if heute
+             else date.today())
+
+    rep = validate_state.Bericht()
+    validate_state.pruefe_gegen_kanon(daten, db, rep)
+    validate_state.pruefe_verweise(daten, rep)
+    validate_state.pruefe_fachlich(daten, db, rep, heute)
+
+    return jsonify({
+        "state": sid,
+        "heute": heute.isoformat(),
+        "canon": (daten.get("canon") or {}).get("model_version"),
+        "errors": rep.fehler,
+        "warnings": rep.hinweise,
+        "findings": rep.befunde,
+        "coverage": validate_state.abdeckung(daten, db),
+        "ok": not rep.fehler and not rep.befunde,
     })
 
 

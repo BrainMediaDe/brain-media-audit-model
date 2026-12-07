@@ -18,8 +18,7 @@ LABEL org.opencontainers.image.title="BAM Core" \
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     BAM_DB=/app/bam_database.json \
-    BAM_STATE_DIR=/app/state \
-    BAM_EXPORT_DIR=/app/export
+    BAM_STATE_DIR=/app/state
 
 WORKDIR /app
 
@@ -33,13 +32,21 @@ COPY bam_api_local.py bam_export.py bam_dashboard.html bam_database.json ./
 # ruft ihn im Container auf; ohne diese Zeilen kann eine Installation
 # ihre Zustandsdateien nicht pruefen, und eine Zustandsdatei, die
 # niemand prueft, ist eine Behauptung.
-COPY validate_state.py ./
+COPY validate_state.py bam_state.py ./
 COPY schema/ ./schema/
 
-# Kein root im Container
+# Kein root im Container.
+#
+# /app/state wird hier angelegt und uebereignet, nicht erst beim
+# ersten Schreiben. Ein benanntes Volume uebernimmt die Rechte des
+# Verzeichnisses aus dem Abbild; fehlt es dort, gehoert das Volume
+# root und der Dienst kann nicht hineinschreiben.
 RUN useradd --system --no-create-home --uid 10001 bam \
+    && mkdir -p /app/state \
     && chown -R bam:bam /app
 USER bam
+
+VOLUME ["/app/state"]
 
 EXPOSE 5000
 

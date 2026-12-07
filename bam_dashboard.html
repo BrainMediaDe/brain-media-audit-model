@@ -166,6 +166,7 @@ tr:hover td{background:rgba(0,0,0,.01);}
 .a-ok{background:var(--green-lt);color:var(--green);border:1px solid rgba(15,122,78,.2);}
 .a-err{background:var(--red-lt);color:var(--red);border:1px solid rgba(192,57,43,.2);}
 .a-info{background:var(--blue-lt);color:var(--blue2);border:1px solid rgba(34,81,245,.2);}
+.a-warn{background:var(--amber-lt);color:var(--amber);border:1px solid rgba(154,95,0,.2);}
 
 .rc-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:14px;}
 .rc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px;}
@@ -373,15 +374,97 @@ async function req(path, method='GET', body=null) {
 }
 
 // ─────────────────────────────────────────────────────────────────
-// LOKALE PERSISTENZ (Browser-localStorage statt Server-Backend -
-// bam_api_local.py ist bewusst zustandslos, siehe dessen Docstring)
+// PERSISTENZ
+//
+// Zwei Betriebsarten, und das Dashboard merkt selbst, welche gilt:
+//
+// Server mit beschreibbarem Zustandsverzeichnis (ab 3.1): Der
+// Bewertungsstand liegt in einer Datei auf dem Server, mit Historie
+// und Schema-Pruefung bei jedem Schreibzugriff. Das ist der Fall,
+// den BAM Infrastructure herstellt.
+//
+// Alles andere, also die Einzeldatei und ein Server ohne
+// beschreibbaren Ordner: localStorage wie bisher. Die Einzeldatei
+// soll ohne Server funktionieren, und das bleibt so.
+//
+// Umgeschaltet wird nicht von Hand. STATE_ID bleibt null, solange
+// kein Server den Zustand annimmt.
 // ─────────────────────────────────────────────────────────────────
+let STATE_ID = null, STATE_ETAG = null;
+
 function loadGaps() {
   try { return JSON.parse(localStorage.getItem('bam_gaps')||'{}'); }
   catch(e) { return {}; }
 }
 function saveGaps() {
   localStorage.setItem('bam_gaps', JSON.stringify(GAPS));
+  if (STATE_ID) persistGaps();
+}
+
+// GAPS haelt je Anforderung nur den Wert, die Zustandsdatei ein
+// Objekt je Bewertung. Hier wird uebersetzt, und zwar so, dass
+// Begruendung, Verantwortlicher und Zieldatum erhalten bleiben, falls
+// sie schon in der Datei stehen.
+let STATE_DETAILS = {};
+
+async function persistGaps() {
+  const assessments = {};
+  for (const [bid, wert] of Object.entries(GAPS)) {
+    assessments[bid] = Object.assign({}, STATE_DETAILS[bid] || {}, {gap: wert});
+  }
+  try {
+    const r = await fetch(API_BASE+'/state/'+STATE_ID+'/assessments', {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json',
+                'If-Match': '"'+(STATE_ETAG||'')+'"'},
+      body: JSON.stringify({assessments})
+    });
+    const d = await r.json();
+    if (r.status === 409) {
+      msg('warn', 'Der Zustand wurde an anderer Stelle geändert. '
+                + 'Bitte Seite neu laden, sonst überschreiben Sie fremde Arbeit.');
+      return;
+    }
+    if (!r.ok) { msg('err', 'Nicht gespeichert: '+(d.error||r.statusText)); return; }
+    STATE_ETAG = (r.headers.get('ETag')||'').replace(/"/g,'');
+    STATE_DETAILS = d.assessments || {};
+  } catch(e) {
+    msg('warn', 'Der Server war nicht erreichbar. Der Stand liegt vorerst '
+              + 'nur in diesem Browser.');
+  }
+}
+
+// Beim Start: Nimmt dieser Server den Zustand an?
+async function initState() {
+  if (IS_FILE) return;
+  let info;
+  try { info = await req('/state'); } catch(e) { return; }
+  if (!info.writable) return;
+  try {
+    let eintrag = (info.states||[])[0];
+    if (!eintrag) {
+      const org = localStorage.getItem('bam_exp_org') || 'Diese Organisation';
+      const d = await req('/state', 'POST', {id: 'standard', organisation: org});
+      eintrag = {id: 'standard'};
+    }
+    const r = await fetch(API_BASE+'/state/'+eintrag.id);
+    const d = await r.json();
+    if (!r.ok) return;
+    STATE_ID = eintrag.id;
+    STATE_ETAG = (r.headers.get('ETag')||'').replace(/"/g,'');
+    STATE_DETAILS = d.assessments || {};
+    // Was auf dem Server liegt, gilt. Ein Browser, der einen aelteren
+    // Stand mitbringt, soll ihn nicht ueber den gemeinsamen schieben.
+    const vomServer = {};
+    for (const [bid, a] of Object.entries(STATE_DETAILS)) {
+      if (a && a.gap) vomServer[bid] = a.gap;
+    }
+    if (Object.keys(vomServer).length || !Object.keys(GAPS).length) {
+      GAPS = vomServer;
+    } else {
+      await persistGaps();
+    }
+  } catch(e) { STATE_ID = null; }
 }
 function loadHistory() {
   try { return JSON.parse(localStorage.getItem('bam_history')||'[]'); }
@@ -412,6 +495,7 @@ async function init() {
     DB_DL = dl||{};
     GAPS = loadGaps();
     ISOIMPL = loadIsoImpl();
+    await initState();
     buildOverview();
     buildControls();
     buildGapCheck();

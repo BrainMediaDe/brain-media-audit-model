@@ -158,9 +158,77 @@ Warum der Zustand eine Datei ist und keine Datenbank, und was das
 kostet, steht in [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md).
 
 **Betrieb:** Wer eine fertige Umgebung will, statt das selbst
-einzurichten, nimmt
-[BAM Infrastructure](https://github.com/BrainMediaDe/bam-infrastructure):
-BAM Core, Zustandsspeicher und Nachweisablage in einer compose-Datei.
+einzurichten, bekommt sie mit **BAM Infrastructure**: BAM Core,
+Zustandsspeicher und Nachweisablage in einer compose-Datei. Das
+Repository erscheint in Kuerze.
+
+---
+
+## Der Zustand auf dem Server (ab 3.1)
+
+Bis 3.0 entstand der Bewertungsstand im Browser und wurde von Hand
+exportiert. Fuer die Einzeldatei ist das stimmig. Fuer eine
+Betriebsumgebung war es der Punkt, an dem die Trennung aus 3.0 nichts
+mehr trug: Zwei Browser fuehrten zwei Staende, eine Pruefung prueft
+den zuletzt abgelegten statt den geltenden, und ein abgelaufener
+Nachweis fiel niemandem auf.
+
+Ab 3.1 nimmt die API den Zustand entgegen und legt ihn als Datei ab.
+
+| Endpunkt | Zweck |
+|---|---|
+| `GET /api/v2/state` | Welche Zustaende liegen hier, und ist der Ordner beschreibbar |
+| `POST /api/v2/state` | Neuen Zustand anlegen |
+| `GET /api/v2/state/<id>` | Zustand lesen, mit `ETag` |
+| `PUT /api/v2/state/<id>` | Vollstaendig ersetzen, etwa nach einem Import |
+| `PUT /api/v2/state/<id>/assessments` | Alle Bewertungen auf einmal |
+| `PUT /api/v2/state/<id>/assessments/<bam_id>` | Eine Bewertung setzen |
+| `DELETE /api/v2/state/<id>/assessments/<bam_id>` | Bewertung zuruecknehmen |
+| `PUT /api/v2/state/<id>/scope` | Anwendungsbereich setzen |
+| `POST /api/v2/state/<id>/evidence` | Nachweis anlegen |
+| `PUT /api/v2/state/<id>/evidence/<eid>` | Nachweis aendern |
+| `POST /api/v2/state/<id>/evidence/<eid>/withdraw` | Nachweis zurueckziehen |
+| `POST /api/v2/state/<id>/incidents` | Vorfall eroeffnen |
+| `PUT /api/v2/state/<id>/incidents/<iid>` | Meldungen und Status nachtragen |
+| `POST /api/v2/state/<id>/corrections` | Historieneintrag berichtigen |
+| `GET /api/v2/state/<id>/findings` | Dieselbe Pruefung wie `validate_state.py`, ueber HTTP |
+
+```bash
+export BAM_STATE_DIR=/var/lib/bam/state
+python3 bam_api_local.py
+
+curl -X POST localhost:5000/api/v2/state \
+  -H 'Content-Type: application/json' \
+  -d '{"id":"stadtwerke","organisation":"Stadtwerke Musterstadt"}'
+
+curl -X PUT localhost:5000/api/v2/state/stadtwerke/assessments/NIS2-023-MELDUNG \
+  -H 'Content-Type: application/json' \
+  -d '{"gap":"teil","rationale":"Prozess steht, Meldevorlagen fehlen.","owner":"ISB"}'
+```
+
+Vier Dinge sind dabei zugesagt:
+
+- **Jeder Schreibzugriff wird gegen das Schema geprueft**, bevor er
+  liegen bleibt. Eine abgelehnte Aenderung laesst die Datei
+  unveraendert.
+- **Ein Bezeichner muss im Kanon vorhanden sein.** Das Schema prueft
+  nur die Form; `NIS2-999-ERFUNDEN` besteht sie und steht trotzdem in
+  keinem Kanon.
+- **Geschrieben wird unter einer exklusiven Dateisperre**, und die
+  Datei wird atomar ausgetauscht. Ein abgebrochener Schreibvorgang
+  hinterlaesst keinen halben Zustand.
+- **Wer einen `ETag` mitschickt, bekommt seine Aenderung nur, wenn er
+  noch auf denselben Stand trifft.** Zwei offene Browserfenster sind
+  der Normalfall. Ohne `If-Match` gewinnt der letzte Schreibzugriff.
+
+Ohne beschreibbares Zustandsverzeichnis antworten die schreibenden
+Endpunkte mit `503`, und das Dashboard arbeitet wie vor 3.1 im
+Browser weiter. Die Einzeldatei bleibt davon unberuehrt: Sie kennt
+keinen Server und bekommt auch keinen.
+
+Die Modellversion bleibt bei 3.0. Geaendert hat sich die
+Implementierung, nicht der Kanon, deshalb gibt es dafuer keine neue
+DOI und keine neue Zitation.
 
 ---
 
@@ -282,11 +350,11 @@ curl -X POST http://localhost:5000/api/v2/export/gap \
   -o gap-analyse.xlsx
 ```
 
-Die Endpunkte sind **zustandslos**: Der Bewertungsstand wird im Request
-uebergeben und nicht gespeichert. Das Dashboard haelt den Zustand im
-Browser (localStorage) und exportiert ihn als Zustandsdatei; die
-schreibende API dafuer steht noch nicht. `POST` bedeutet hier
-"Daten mitgeben", nicht "Daten anlegen".
+Die Export-Endpunkte sind **zustandslos**: Der Bewertungsstand wird im
+Request uebergeben und nicht gespeichert. Das bleibt auch neben der
+schreibenden Zustands-API so, denn ein Arbeitspapier soll sich auch
+aus einem Stand erzeugen lassen, der nirgends gespeichert ist. `POST`
+bedeutet hier "Daten mitgeben", nicht "Daten anlegen".
 
 Das Arbeitspapier umfasst 23 Spalten, darunter Anforderung mit
 Fundstelle, Prueffrage, Bewertung, Feststellung, Massnahme mit
@@ -461,7 +529,7 @@ python3 build_iso_index.py --check  # nur pruefen, fuer die CI
 
 `validate_db.py` meldet eine Abweichung als Fehler. Das Altfeld
 `iso27001_mapping` ist im Schema als veraltet gekennzeichnet und
-entfaellt mit 3.1; es liefert nur noch die Abdeckungsangabe.
+entfaellt mit 3.2; es liefert nur noch die Abdeckungsangabe.
 
 **Fristen neu bauen:**
 

@@ -16,6 +16,9 @@ on:
       - 'build_iso_index.py'
       - 'build_canon_30.py'
       - 'validate_state.py'
+      - 'bam_state.py'
+      - 'bam_api_local.py'
+      - 'test_state.py'
       - 'examples/**'
       - '.github/workflows/validate.yml'
   pull_request:
@@ -27,6 +30,9 @@ on:
       - 'build_iso_index.py'
       - 'build_canon_30.py'
       - 'validate_state.py'
+      - 'bam_state.py'
+      - 'bam_api_local.py'
+      - 'test_state.py'
       - 'examples/**'
   workflow_dispatch:
 
@@ -40,8 +46,8 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: jsonschema installieren
-        run: pip install jsonschema
+      - name: Abhaengigkeiten installieren
+        run: pip install jsonschema flask flask-cors
 
       - name: Datenmodell pruefen
         run: python3 validate_db.py
@@ -67,6 +73,9 @@ jobs:
         run: |
           python3 validate_state.py examples/bam-state-beispiel.json \
             --heute 2026-11-29
+
+      - name: Schreibende Zustands-API pruefen
+        run: python3 test_state.py
 
       - name: Compliance Trace probeweise erzeugen
         run: python3 build_ids.py --db bam_database.json --out /tmp/trace --css trace_base.css

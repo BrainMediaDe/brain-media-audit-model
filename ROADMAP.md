@@ -203,7 +203,7 @@ Das Datenmodell führte drei Felder für dieselbe Sache. Entschieden ist:
 |---|---|
 | `iso27001_2022_controls` je Objekt | bleibt maßgeblich, Zählung 2022 |
 | `iso27001_2022.controls[].bam_ids` | wird erzeugt (`build_iso_index.py`), nicht mehr gepflegt |
-| `iso27001_mapping` | als veraltet gekennzeichnet, entfällt mit 3.1 |
+| `iso27001_mapping` | als veraltet gekennzeichnet, entfällt mit 3.2 |
 
 Die 13 Controls, bei denen Katalog und Objekte auseinanderliefen, sind
 damit dauerhaft erledigt: `validate_db.py` meldet eine Abweichung ab
@@ -266,7 +266,28 @@ Fristablauf ist ein Befund.
 
 ## Als Nächstes
 
-### 3.1 Mandantenfähigkeit
+### Schreibende Zustands-API — erledigt mit Release 3.1.0
+
+Die Modellversion bleibt dabei 3.0. Geändert hat sich die
+Implementierung, nicht der Kanon, deshalb gibt es dafür keine neue
+DOI und keine Zitation, die nachgezogen werden müsste.
+
+3.0 hat Kanon und Zustand getrennt, aber geschrieben wurde der Zustand
+weiter im Browser. Für die Einzeldatei ist das stimmig, für eine
+Betriebsumgebung trug die Trennung damit nicht: Zwei Browser führten
+zwei Stände, und ein abgelaufener Nachweis fiel niemandem auf,
+solange niemand exportierte.
+
+Seit 3.1.0 nimmt die API den Zustand entgegen und legt ihn als Datei
+ab, unter einer Dateisperre, atomar ausgetauscht und bei jedem
+Schreibzugriff gegen das Schema geprüft. Ohne beschreibbares
+Zustandsverzeichnis arbeitet das Dashboard weiter wie vorher; die
+Einzeldatei bleibt unberührt.
+
+Damit steht auch die Voraussetzung für die OpenAPI-Spezifikation, die
+weiter unten als erwogen geführt wird.
+
+### 3.2 Mandantenfähigkeit
 
 Mehrere Organisationen, Rollen (Owner, Reviewer, Auditor),
 Freigabeworkflow, revisionssicheres Protokoll. Die Schwelle vom
@@ -280,7 +301,7 @@ E-6 in [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md).
 Sie bleibt eine Erweiterung für den, der sie braucht, und wird keine
 Voraussetzung für den, der nur wissen will, wo er steht.
 
-### 3.2 Reporting
+### 3.3 Reporting
 
 Erzeugung prüffähiger Dokumente aus Kanon und Zustand zusammen. Erst
 mit dem Zustand aus 3.0 ist das möglich, denn ein Bericht ohne
@@ -301,7 +322,7 @@ verweisen können statt auf den Gesamttitel.
 
 ## Später
 
-### 3.3 Nationale Umsetzungsebene
+### 3.4 Nationale Umsetzungsebene
 
 BAM bildet NIS-2 heute auf EU-Artikelebene ab. Geprüft wird in
 Deutschland gegen das neugefasste BSI-Gesetz. Die Fristen aus 3.0
@@ -341,7 +362,7 @@ Kanon, denn beides beschreibt eine Organisation.
   durchreicht. Die Voraussetzung dafür steht seit 3.0: Der Zustand
   liegt getrennt vom Kanon, und die Nachweisablage ist über WebDAV
   generisch angebunden. Eine geteilte Installation braucht dann noch
-  den Zustand je Benutzer, also 3.1. Die tiefere Verzahnung, also
+  den Zustand je Benutzer, also 3.2. Die tiefere Verzahnung, also
   Nachweise aus Files, Maßnahmen in Deck und Fristen im Kalender, wäre
   ein weiterer Schritt danach.
 - **Maschinenlesbarer Änderungsfeed.** Die Einträge aus

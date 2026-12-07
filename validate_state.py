@@ -209,11 +209,22 @@ def pruefe_fachlich(state, db, rep, heute):
     dl = {d["deadline_id"]: d for d in (db.get("deadlines") or {}).get("items") or []}
 
     # 1. Selbstauskunft: erfuellt, aber kein Nachweis
+    #
+    # Ein zurueckgezogener Nachweis zaehlt hier nicht mehr. Er bleibt
+    # in der Datei, damit nachvollziehbar bleibt, worauf die Bewertung
+    # einmal beruhte, aber er traegt sie nicht weiter.
     for bid, a in (state.get("assessments") or {}).items():
-        if a.get("gap") == "ja" and not a.get("evidence_refs"):
+        tragend = [r for r in (a.get("evidence_refs") or [])
+                   if not nach_id.get(r, {}).get("withdrawn_at")]
+        if a.get("gap") == "ja" and not tragend:
+            zurueck = [r for r in (a.get("evidence_refs") or [])
+                       if nach_id.get(r, {}).get("withdrawn_at")]
+            zusatz = (f" Der einzige Verweis zeigt auf einen "
+                      f"zurueckgezogenen Nachweis ({', '.join(zurueck)})."
+                      if zurueck else "")
             rep.befund(f"{bid}: als erfuellt bewertet, aber kein Nachweis "
                        f"hinterlegt. Das ist eine Selbstauskunft, kein "
-                       f"prueffaehiges Ergebnis.")
+                       f"prueffaehiges Ergebnis.{zusatz}")
         if a.get("gap") in ("nein", "teil") and not a.get("owner"):
             rep.befund(f"{bid}: Luecke ohne Verantwortlichen.")
         if a.get("gap") in ("nein", "teil") and not a.get("target_date"):
@@ -221,6 +232,8 @@ def pruefe_fachlich(state, db, rep, heute):
 
     # 2. Abgelaufene Nachweise
     for eid, ev in nach_id.items():
+        if ev.get("withdrawn_at"):
+            continue
         bis = ev.get("valid_until")
         if bis and bis < heute.isoformat():
             betroffen = ", ".join(ev.get("covers") or [])

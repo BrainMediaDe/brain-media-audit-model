@@ -251,6 +251,10 @@
             "note": {"type": "string"}
           }
         },
+        "withdrawn_at": {
+          "description": "Zeitpunkt, zu dem der Nachweis zurueckgezogen wurde. Ein zurueckgezogener Nachweis bleibt in der Datei stehen, denn er hat einmal eine Bewertung getragen, und ohne ihn laesst sich spaeter nicht mehr sagen, worauf sie beruhte. Er belegt ab diesem Zeitpunkt nichts mehr.",
+          "$ref": "#/$defs/zeitpunkt"
+        },
         "note": {"type": "string"}
       },
       "allOf": [
