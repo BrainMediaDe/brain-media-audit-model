@@ -486,6 +486,30 @@ Die einzelnen Bezeichner sind unter
 menschenlesbar und als JSON. Die Zusagen dazu stehen in
 [docs/IDENTIFIERS.md](docs/IDENTIFIERS.md).
 
+### Fuer KI-Assistenten: der MCP-Server (ab 3.2)
+
+Unter `https://bam.brain-media.de/mcp/` steht das Modell als
+schreibgeschuetzter MCP-Server bereit, ohne Anmeldung. KI-Assistenten
+wie Claude fragen damit Anforderungen, Fristen, Meldeketten,
+ISO-27001-Zuordnungen und Aenderungsverfahren ab und erhalten jede
+Antwort mit BAM-ID, Modellversion und aufloesbarer Adresse.
+
+```bash
+claude mcp add --transport http bam-core https://bam.brain-media.de/mcp/
+```
+
+In Claude im Browser oder in der App: Einstellungen, Konnektoren,
+benutzerdefinierten Konnektor mit derselben Adresse hinzufuegen.
+Werkzeuge, Betrieb und eigenes Hosting beschreibt
+[mcp/README.md](mcp/README.md). Selbst betreiben:
+
+```bash
+python3 build_mcp.py      # Daten nach mcp/data/ legen
+python3 test_mcp.py       # beide Protokollfassungen pruefen (braucht php)
+```
+
+Danach den Ordner `mcp/` auf einen Webserver mit PHP 8.1 legen.
+
 ---
 
 ## Pruefen

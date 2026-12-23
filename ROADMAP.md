@@ -375,9 +375,10 @@ Kanon, denn beides beschreibt eine Organisation.
   gleichzeitig der, der am wenigsten allein zu leisten ist. Beiträge
   zu Österreich und zur Schweiz wären der naheliegende Anfang, siehe
   "Mitwirken".
-- **MCP-Server.** Strukturierter Zugriff auf Anforderungen, Controls
-  und Change-Impact für Agenten und LLM-Workflows. Wird günstig,
-  sobald die Daten unter stabilen URLs liegen.
+- ~~**MCP-Server.**~~ Erledigt in Release 3.2.0: schreibgeschützter
+  Zugriff auf Anforderungen, Fristen, Zuordnungen und Änderungsverfahren
+  unter `https://bam.brain-media.de/mcp/`. Offen bleibt Change-Impact
+  als eigenes Werkzeug, sobald Compliance Delta maschinenlesbar vorliegt.
 - **OpenAPI-Spezifikation.** Sinnvoll erst, wenn die schreibende API
   für den Zustand steht. Das Zustandsformat aus 3.0 beschreibt, was
   sie schreiben müsste; die Endpunkte selbst fehlen noch.

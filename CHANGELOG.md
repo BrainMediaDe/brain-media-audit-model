@@ -18,6 +18,47 @@ werden nicht wiederverwendet und nicht gelöscht.
 
 ---
 
+## [3.2.0] – 2026-12-23
+
+**Modellversion bleibt 3.0. Neu ist ein MCP-Server.** Geändert hat sich
+die Implementierung, nicht der Kanon. Es gibt keine neue Modellversion,
+keine neue DOI und keine Zitation, die nachgezogen werden müsste.
+
+KI-Assistenten beantworten Compliance-Fragen aus dem Trainingsstand,
+ohne Fundstelle und oft mit einem älteren Rechtsstand. Der MCP-Server
+gibt ihnen den Kanon als Werkzeug: Sie fragen Anforderungen, Fristen und
+Zuordnungen ab und bekommen jede Antwort mit BAM-ID, Modellversion und
+auflösbarer Adresse zurück.
+
+### Neu
+
+- **`mcp/`**, ein schreibgeschützter MCP-Server in einer PHP-Datei ohne
+  Abhängigkeiten. Transport Streamable HTTP, zustandslos, Antworten als
+  JSON. Er spricht die Protokollfassung 2026-07-28 (Version je Anfrage
+  in `_meta`, `server/discover`, Kopfzeilen `Mcp-Method` und `Mcp-Name`)
+  und die älteren Fassungen 2024-11-05 bis 2025-11-25 mit `initialize`.
+  Öffentlicher Endpunkt: `https://bam.brain-media.de/mcp/`.
+- **Sieben Werkzeuge:** `bam_info`, `bam_search`, `bam_get`, `bam_list`,
+  `bam_crosswalk`, `bam_deadlines`, `bam_changes`. Alle mit
+  `readOnlyHint`. `bam_get` liefert auf Wunsch frühere Modellversionen.
+- **Eine Ressource** mit dem vollständigen Kanon als JSON.
+- **`build_mcp.py`** legt `bam_database.json` und jede archivierte
+  Modellversion als `mcp/data/bam-<Version>.json` ab. Die höchste
+  Version gilt als aktuell. Die Dateien sind Bauergebnis und stehen
+  nicht im Repository.
+- **`test_mcp.py`** prüft beide Protokollfassungen und die Fehlerfälle,
+  lokal mit dem eingebauten Webserver von PHP oder gegen einen
+  laufenden Server.
+
+### Geändert
+
+- `schema/bam-database.schema.json`: `schema_version` hat eine
+  Beschreibung. Das Feld bezeichnet die Version des Schemas, nicht die
+  des Modells; die Modellversion steht in `version`. Schemaversion 2.0
+  bei Modellversion 3.0 ist deshalb kein Widerspruch.
+
+---
+
 ## [3.1.0] – 2026-12-07
 
 **Modellversion bleibt 3.0. Der Zustand liegt jetzt auf dem Server.**

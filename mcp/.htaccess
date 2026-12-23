@@ -1,0 +1,15 @@
+# BAM Core MCP-Server
+DirectoryIndex index.php
+Options -Indexes
+
+# /mcp ohne Schraegstrich direkt bedienen statt umzuleiten.
+# Eine 301-Umleitung bricht POST-Anfragen von MCP-Clients ab.
+DirectorySlash Off
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^$ index.php [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+</IfModule>

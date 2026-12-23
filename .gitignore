@@ -11,3 +11,7 @@ __pycache__/
 
 # Bauergebnis von build_ids.py (Compliance Trace)
 public/
+
+# Bauergebnis von build_mcp.py (MCP-Server). Die Daten entstehen aus
+# bam_database.json und archive/; im Repository wuerden sie doppelt liegen.
+mcp/data/*.json
