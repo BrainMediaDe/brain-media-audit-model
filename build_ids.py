@@ -586,6 +586,13 @@ def render_404():
 HTACCESS = """Options -Indexes
 DirectoryIndex index.html
 
+# MCP-Server: Claude und andere Clients entfernen den Schraegstrich am
+# Ende der Adresse. /mcp muss deshalb ohne Umleitung antworten.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^mcp$ mcp/index.php [L]
+</IfModule>
+
 AddDefaultCharset UTF-8
 AddType application/json .json
 

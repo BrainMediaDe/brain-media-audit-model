@@ -88,8 +88,9 @@ def main():
     dry = "--dry-run" in sys.argv
     db = json.loads(DB.read_text(encoding="utf-8"))
 
-    if db.get("version") == MODELL:
-        print(f"Datenbank steht schon auf {MODELL}.")
+    # Auch 3.0.1 und spaeter: nur pruefen, nie auf 3.0 zurueckschreiben.
+    if int(str(db.get("version", "0")).split(".")[0]) >= 3:
+        print(f"Datenbank steht schon auf {db.get('version')}.")
         rest = zustandsfelder_finden(db)
         if rest:
             print(f"FEHLER: {len(rest)} Zustandsfelder im Kanon:")

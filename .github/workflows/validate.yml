@@ -19,6 +19,8 @@ on:
       - 'bam_state.py'
       - 'bam_api_local.py'
       - 'test_state.py'
+      - 'build_single.py'
+      - 'bam_dashboard.html'
       - 'examples/**'
       - '.github/workflows/validate.yml'
   pull_request:
@@ -33,6 +35,8 @@ on:
       - 'bam_state.py'
       - 'bam_api_local.py'
       - 'test_state.py'
+      - 'build_single.py'
+      - 'bam_dashboard.html'
       - 'examples/**'
   workflow_dispatch:
 
@@ -76,6 +80,11 @@ jobs:
 
       - name: Schreibende Zustands-API pruefen
         run: python3 test_state.py
+
+      # Bricht ab, wenn die Einzeldatei nicht mehr autark waere. Vorher
+      # fiel das erst beim Release auf.
+      - name: Einzeldatei probeweise erzeugen
+        run: python3 build_single.py --out /tmp/bam-core.html
 
       - name: Compliance Trace probeweise erzeugen
         run: python3 build_ids.py --db bam_database.json --out /tmp/trace --css trace_base.css

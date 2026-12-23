@@ -2,9 +2,9 @@
   "format": "bam-state-2",
   "state_version": "1.0",
   "canon": {
-    "model_version": "3.0",
-    "released": "2026-11-29",
-    "source": "https://bam.brain-media.de/data/3.0/bam_database.json"
+    "model_version": "3.0.1",
+    "released": "2026-12-23",
+    "source": "https://bam.brain-media.de/data/3.0.1/bam_database.json"
   },
   "organisation": {
     "name": "Beispiel Energieversorgung GmbH",

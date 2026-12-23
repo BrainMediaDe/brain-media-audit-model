@@ -16,7 +16,7 @@
 
 services:
   bam:
-    image: ghcr.io/brainmediade/bam-core:3.0
+    image: ghcr.io/brainmediade/bam-core:3.2
     container_name: bam-core
     ports:
       # Bewusst an 127.0.0.1 gebunden. BAM Core kennt weder

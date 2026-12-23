@@ -18,6 +18,85 @@ werden nicht wiederverwendet und nicht gelöscht.
 
 ---
 
+## [3.2.1] – 2026-12-23
+
+**Modellversion 3.0.1. Reine Korrektur, keine neuen Objekte und keine
+neuen Fristen.** 59 Objekte, 31 Fristen, Schema 2.0. Die Fehler fielen
+bei der ersten Abfrage des MCP-Servers aus Claude auf. Modellversion 3.0
+liegt unverändert in `archive/` und bleibt unter `/data/3.0/` und im
+MCP-Server abrufbar.
+
+### Behoben: MCP-Server unter `/mcp`
+
+Claude entfernt beim Speichern den Schrägstrich am Ende der Adresse.
+`/mcp` antwortete unter Apache mit 404, weil die Rewrite-Regel in
+`mcp/.htaccess` für das Verzeichnis selbst nicht greift. Die Regel steht
+jetzt in der `.htaccess` im Hauptverzeichnis, die `build_ids.py`
+erzeugt. `test_mcp.py` prüft die Adresse ohne Schrägstrich mit.
+MCP-Server 1.1.1.
+
+### Behoben: Einzeldatei war nicht mehr autark
+
+Seit 3.1.0 standen in `bam-core.html` zwei Serveraufrufe der
+Zustands-API. Sie wurden nie ausgeführt, ließen aber die Autarkieprüfung
+im Release-Ablauf scheitern, sodass die Einzeldatei nicht mehr ans
+Release gehängt werden konnte. `build_single.py` leert die beiden
+Funktionen jetzt und bricht selbst ab, wenn ein Netzaufruf übrig bleibt;
+`validate.yml` baut die Datei bei jeder Änderung mit.
+
+### Korrigiert: Finanzunternehmen und NIS-2
+
+Die Erläuterung `_cross_note` ließ bei einem Finanzunternehmen die
+Meldeketten aus DORA und NIS-2 nebeneinander laufen. Das war falsch:
+§ 28 Abs. 6 Nr. 1 BSIG nimmt Finanzunternehmen unter anderem von § 32
+und § 39 BSIG aus. Der Text ist neu gefasst, und die fünf Fristen
+`FRIST-NIS2-023a` bis `023e` sowie `FRIST-NIS2-902-KRITIS-NACHWEIS`
+nennen die Ausnahme jetzt im Feld `exemption`.
+
+### Korrigiert: Zuordnungen und Fundstellen
+
+| Stelle | vorher | jetzt |
+|---|---|---|
+| `FRIST-CRA-014c-ABSCHLUSS-SCHWACHSTELLE` | nicht mit `CROSS-INCIDENT-001` verknüpft | verknüpft |
+| `FRIST-DSGVO-033-AUFSICHTSBEHOERDE` | mit `CROSS-INCIDENT-001` verknüpft | nur noch mit den DSGVO-Objekten |
+| `CROSS-INCIDENT-001`, `cross_refs` | ohne DSGVO | Verweis auf `DSGVO-033-MELDEPFLICHT` |
+| `CROSS-INCIDENT-001`, `compliance_coverage` | DORA Art. 17-18, EU AI Act Art. 62 | DORA Art. 19-20, EU AI Act Art. 73 |
+| `CROSS-LIEFERKETTE-001`, `compliance_coverage` | DORA Art. 26-28 | DORA Art. 28-30 |
+| `REG-CHANGE-2026-001` | Verweis auf `AIACT-090` | `AIACT-900-OMNIBUS-FRIST` |
+
+`CROSS-INCIDENT-001` deckt vier Rechtsakte ab. Die DSGVO aufzunehmen
+hätte den Umfang erweitert und jede bestehende Bewertung entwertet;
+nach Abschnitt 5 von `docs/IDENTIFIERS.md` wäre das ein neues Objekt.
+
+### Korrigiert: Geltungsdaten
+
+| Stelle | vorher | jetzt | Grund |
+|---|---|---|---|
+| Acht NIS-2-Fristen, `valid_from` | 2025-01-01 | 2025-12-06 | Inkrafttreten des BSIG |
+| `FRIST-CRA-013-UNTERSTUETZUNGSZEITRAUM`, `valid_from` | 2026-09-11 | 2027-12-11 | Vorgezogen sind nur Art. 14 und Kapitel IV (Art. 71 CRA) |
+| `FRIST-CRA-900-MELDEPFLICHTEN` | „der früheste" CRA-Stichtag | der zweite | Kapitel IV gilt seit 11.06.2026 |
+
+### Behoben: Buildskripte stuften den Kanon zurück
+
+`build_deadlines.py` schrieb bei jedem Lauf Modellversion 2.1 und
+Schema 1.2 in die Datenbank. `build_canon_30.py` hätte jede Version
+außer 3.0 auf 3.0 gesetzt. Beide lassen eine neuere Version jetzt
+unverändert.
+
+### Geändert: Compose zieht das Abbild 3.2
+
+`compose.yml` und die README nannten noch `bam-core:3.0` und zogen damit
+das Abbild von Release 3.0.0, ohne schreibende Zustands-API und mit dem
+unkorrigierten Kanon.
+
+### Geändert: Modellversion darf dreistellig sein
+
+Beide Schemas, `build_mcp.py` und der MCP-Server erlauben neben `3.0`
+auch `3.0.1`. Die dritte Stelle bezeichnet eine fachliche Korrektur
+ohne neue Objekte.
+
+---
+
 ## [3.2.0] – 2026-12-23
 
 **Modellversion bleibt 3.0. Neu ist ein MCP-Server.** Geändert hat sich

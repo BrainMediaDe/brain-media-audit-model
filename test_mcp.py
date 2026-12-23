@@ -120,6 +120,17 @@ def run(url):
     check("GET ohne Browser ergibt 405", get(url, "application/json") == 405)
     check("GET mit SSE ergibt 405", get(url, "text/event-stream") == 405)
 
+    # Claude speichert die Adresse ohne Schraegstrich am Ende. Bis 3.2.0
+    # pruefte dieses Skript nur die Form mit Schraegstrich und uebersah,
+    # dass /mcp nicht antwortete.
+    if url.endswith("/"):
+        try:
+            st, js = post(url.rstrip("/"), {"jsonrpc": "2.0", "id": 13, "method": "tools/list"})
+        except Exception as e:
+            st, js = repr(e), None
+        check("Adresse ohne Schraegstrich antwortet direkt",
+              st == 200 and len((js or {}).get("result", {}).get("tools", [])) == 7, st)
+
 
 def free_port():
     s = socket.socket()

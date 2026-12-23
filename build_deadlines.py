@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-build_deadlines.py — erzeugt den Block `deadlines` für BAM Core 2.1
+build_deadlines.py — erzeugt den Block `deadlines` für BAM Core (ab 2.1)
 und schreibt ihn in bam_database.json.
 
 Jede Frist in diesem Modul ist gegen den Rechtstext oder eine
@@ -18,8 +18,18 @@ from pathlib import Path
 
 DB = Path(__file__).with_name("bam_database.json")
 VERIFIED = "2026-11-02"
-MODELL = "2.1"
-SCHEMA = "1.2"
+STAND = "2026-12-23"
+
+# Fristen, die fuer Modellversion 3.0.1 erneut geprueft wurden.
+GEPRUEFT_301 = "2026-12-23"
+
+AUSNAHME_FINANZ_MELDUNG = (
+    "Gilt nicht für Finanzunternehmen nach Art. 2 Abs. 2 DORA und "
+    "gleichgestellte Unternehmen (§ 28 Abs. 6 Nr. 1 BSIG); für "
+    "Finanzunternehmen gilt KETTE-DORA-019. Nach § 28 Abs. 7 BSIG gilt "
+    "§ 32 BSIG auch nicht für Betreiber kritischer Anlagen, soweit sie eine "
+    "Anlage für solche Unternehmen betreiben."
+)
 
 # ---------------------------------------------------------------------------
 # Ereigniskatalog
@@ -297,7 +307,9 @@ ITEMS += [
         },
         chain_id="KETTE-NIS2-023",
         position=1,
-        valid_from="2025-01-01",
+        exemption=AUSNAHME_FINANZ_MELDUNG,
+        verified=GEPRUEFT_301,
+        valid_from="2025-12-06",
         source="NIS-2 Art. 23 Abs. 4 Buchst. a; § 32 Abs. 1 Nr. 1 BSIG "
                "(gesetze-im-internet.de)",
     ),
@@ -325,7 +337,9 @@ ITEMS += [
         },
         chain_id="KETTE-NIS2-023",
         position=2,
-        valid_from="2025-01-01",
+        exemption=AUSNAHME_FINANZ_MELDUNG,
+        verified=GEPRUEFT_301,
+        valid_from="2025-12-06",
         source="NIS-2 Art. 23 Abs. 4 Buchst. b; § 32 Abs. 1 Nr. 2 BSIG",
     ),
     f(
@@ -351,7 +365,9 @@ ITEMS += [
         },
         chain_id="KETTE-NIS2-023",
         position=3,
-        valid_from="2025-01-01",
+        exemption=AUSNAHME_FINANZ_MELDUNG,
+        verified=GEPRUEFT_301,
+        valid_from="2025-12-06",
         source="NIS-2 Art. 23 Abs. 4 Buchst. c; § 32 Abs. 1 Nr. 3 BSIG",
     ),
     f(
@@ -378,7 +394,9 @@ ITEMS += [
         },
         chain_id="KETTE-NIS2-023",
         position=4,
-        valid_from="2025-01-01",
+        exemption=AUSNAHME_FINANZ_MELDUNG,
+        verified=GEPRUEFT_301,
+        valid_from="2025-12-06",
         source="NIS-2 Art. 23 Abs. 4 Buchst. d; § 32 Abs. 1 Nr. 4 BSIG",
     ),
     f(
@@ -407,7 +425,9 @@ ITEMS += [
         chain_id="KETTE-NIS2-023",
         position=4,
         alternative_to="FRIST-NIS2-023d-ABSCHLUSSMELDUNG",
-        valid_from="2025-01-01",
+        exemption=AUSNAHME_FINANZ_MELDUNG,
+        verified=GEPRUEFT_301,
+        valid_from="2025-12-06",
         source="§ 32 Abs. 2 BSIG",
     ),
     f(
@@ -432,7 +452,7 @@ ITEMS += [
             "qualifier": None,
             "clock": "calendar",
         },
-        valid_from="2025-01-01",
+        valid_from="2025-12-06",
         source="§ 33 Abs. 1 BSIG (gesetze-im-internet.de)",
     ),
     f(
@@ -455,7 +475,7 @@ ITEMS += [
             "qualifier": "unverzüglich",
             "clock": "calendar",
         },
-        valid_from="2025-01-01",
+        valid_from="2025-12-06",
         source="§ 33 Abs. 5 BSIG",
     ),
     f(
@@ -486,8 +506,11 @@ ITEMS += [
         },
         scope="Betreiber kritischer Anlagen",
         exemption="Nicht für nach § 5 Abs. 7 KRITIS-Dachgesetz benannte "
-                  "Betreiber (§ 39 Abs. 4 BSIG).",
-        valid_from="2025-01-01",
+                  "Betreiber (§ 39 Abs. 4 BSIG) und nicht für "
+                  "Finanzunternehmen nach Art. 2 Abs. 2 DORA und "
+                  "gleichgestellte Unternehmen (§ 28 Abs. 6 Nr. 1 BSIG).",
+        verified=GEPRUEFT_301,
+        valid_from="2025-12-06",
         source="§ 39 Abs. 1 und 4 BSIG",
     ),
 ]
@@ -714,7 +737,7 @@ ITEMS += [
                     "Korrekturmaßnahmen. Die Frist knüpft nicht an die "
                     "Kenntnis und nicht an eine eigene Meldung, sondern "
                     "an die Verfügbarkeit der Abhilfe.",
-        applies_to=["CRA-002a-CVE", "CRA-005-UPDATES"],
+        applies_to=["CRA-002a-CVE", "CRA-005-UPDATES", "CROSS-INCIDENT-001"],
         recipient="ENISA und zuständiges CSIRT über die Single Reporting "
                   "Platform",
         obligation="Abschlussbericht",
@@ -834,7 +857,8 @@ ITEMS += [
         },
         exemption="Bei voraussichtlich kürzerer Nutzungsdauer entspricht "
                   "der Zeitraum dieser Dauer (Art. 13 Abs. 8).",
-        valid_from="2026-09-11",
+        verified=GEPRUEFT_301,
+        valid_from="2027-12-11",
         source="CRA Art. 13 Abs. 8 (gesetze.legal)",
     ),
     f(
@@ -846,8 +870,11 @@ ITEMS += [
         title="Meldepflichten des CRA anwendbar seit 11.09.2026",
         description="Seit diesem Tag laufen die Ketten aus Art. 14 und die "
                     "Meldung erfolgt über die Single Reporting Platform "
-                    "der ENISA. Der früheste der drei CRA-Stichtage und "
-                    "der erste, der Fristen in Stunden auslöst.",
+                    "der ENISA. Der zweite der drei CRA-Stichtage und "
+                    "der erste, der Fristen in Stunden auslöst. Vorher, "
+                    "seit dem 11.06.2026, gilt nur Kapitel IV (Art. 35 "
+                    "bis 51) zu den Konformitätsbewertungsstellen.",
+        verified=GEPRUEFT_301,
         applies_to=["CRA-002a-CVE", "CRA-002c-CVD"],
         date="2026-09-11",
         status_at_release="abgelaufen",
@@ -1033,8 +1060,7 @@ ITEMS += [
                     "Verzögerung zu begründen. Die älteste der hier "
                     "geführten Meldefristen und das Muster, dem NIS-2, "
                     "DORA und CRA folgen.",
-        applies_to=["DSGVO-033-MELDEPFLICHT", "DSGVO-032-SICHERHEIT",
-                    "CROSS-INCIDENT-001"],
+        applies_to=["DSGVO-033-MELDEPFLICHT", "DSGVO-032-SICHERHEIT"],
         recipient="Zuständige Datenschutzaufsichtsbehörde",
         obligation="Meldung nach Art. 33 Abs. 3",
         trigger={
@@ -1155,13 +1181,19 @@ KANON_NOTE = (
 )
 
 CROSS_NOTE = (
-    "Ein Vorfall kann mehrere Ketten gleichzeitig starten. Ein Angriff "
-    "auf ein Finanzunternehmen mit Betroffenheit personenbezogener Daten "
-    "löst KETTE-DORA-019, KETTE-NIS2-023 und FRIST-DSGVO-033 "
-    "gleichzeitig aus, mit drei verschiedenen Adressaten und drei "
-    "verschiedenen ersten Fristen: 4 Stunden, 24 Stunden, 72 Stunden. "
-    "Maßgeblich ist die kürzeste. CROSS-INCIDENT-001 ist das Objekt, an "
-    "dem diese Gleichzeitigkeit sichtbar wird."
+    "Ein Vorfall kann mehrere Ketten gleichzeitig starten. Jede läuft mit "
+    "eigenem Adressaten und eigener Frist; die kürzeste bestimmt, womit zu "
+    "beginnen ist. Beispiel Hersteller: Ist eine wichtige Einrichtung "
+    "zugleich Hersteller eines Produkts mit digitalen Elementen und sind "
+    "personenbezogene Daten betroffen, können KETTE-NIS2-023 (24 Stunden), "
+    "KETTE-CRA-014-VORFALL (24 Stunden) und KETTE-DSGVO-033 (72 Stunden) "
+    "nebeneinander laufen. Beispiel Finanzunternehmen: Hier laufen "
+    "KETTE-DORA-019 (4 Stunden ab Einstufung, höchstens 24 Stunden ab "
+    "Kenntnis) und bei betroffenen personenbezogenen Daten KETTE-DSGVO-033 "
+    "(72 Stunden). KETTE-NIS2-023 läuft nicht, weil § 28 Abs. 6 Nr. 1 BSIG "
+    "Finanzunternehmen von § 32 BSIG ausnimmt. CROSS-INCIDENT-001 bündelt "
+    "die Ketten aus NIS-2, DORA, CRA und EU AI Act; die Meldung nach DSGVO "
+    "führt DSGVO-033-MELDEPFLICHT."
 )
 
 
@@ -1172,7 +1204,7 @@ def build_block():
         "_kanon_note": KANON_NOTE,
         "_cross_note": CROSS_NOTE,
         "schema_version": "1.0",
-        "last_update": VERIFIED,
+        "last_update": STAND,
         "events": EVENTS,
         "chains": CHAINS,
         "items": ITEMS,
@@ -1397,9 +1429,9 @@ def main():
     if "deadlines" not in neu:
         neu["deadlines"] = block
 
-    neu["schema_version"] = SCHEMA
-    neu["version"] = MODELL
-    neu["released"] = VERIFIED
+    # Modellversion, Schemaversion und Stand setzt dieses Skript nicht.
+    # Bis 3.0 schrieb es hier 2.1 und haette einen neueren Kanon beim
+    # naechsten Lauf zurueckgestuft.
 
     # Kopplung an das Change Management: Delta zeigt auf die Frist
     kopplung = {
@@ -1420,7 +1452,8 @@ def main():
     DB.write_text(
         json.dumps(neu, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8")
-    print(f"geschrieben: {DB}  (Modell {MODELL}, Schema {SCHEMA})")
+    print(f"geschrieben: {DB}  (Modell {neu.get('version')}, "
+          f"Schema {neu.get('schema_version')})")
 
 
 if __name__ == "__main__":

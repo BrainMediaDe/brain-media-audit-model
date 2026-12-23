@@ -6,7 +6,7 @@
   "_source": "https://github.com/BrainMediaDe/brain-media-audit-model",
   "_homepage": "https://brain-media.de",
   "schema_version": "2.0",
-  "description": "BAM Core 3.0. Der Kanon beschreibt den Rechtsakt: Anforderung, Gap-Check, Remediation, Risiko, Control, Nachweisvorlage und Frist. Der Stand einer Organisation steht nicht hier, sondern in einer Zustandsdatei nach schema/bam-state.schema.json. Die Trennung ist der Bruch, der die Hauptversion begründet.",
+  "description": "BAM Core 3.0.1. Der Kanon beschreibt den Rechtsakt: Anforderung, Gap-Check, Remediation, Risiko, Control, Nachweisvorlage und Frist. Der Stand einer Organisation steht nicht hier, sondern in einer Zustandsdatei nach schema/bam-state.schema.json. Die Trennung ist der Bruch, der die Hauptversion begründet.",
   "regulations": [
     "NIS-2",
     "DORA",
@@ -3628,10 +3628,11 @@
         "NIS2-023-MELDUNG",
         "DORA-018-MELDUNG",
         "CRA-002a-CVE",
-        "AIACT-062-MELDUNG"
+        "AIACT-062-MELDUNG",
+        "DSGVO-033-MELDEPFLICHT"
       ],
       "requirement": {
-        "text": "Incident-Meldepflichten existieren in allen vier Regulierungen mit unterschiedlichen Fristen und Behörden. Ein harmonisierter Meldeprozess deckt alle ab.",
+        "text": "Meldepflichten für Vorfälle bestehen nach NIS-2, DORA, CRA und EU AI Act mit unterschiedlichen Fristen und Behörden. Welche davon gelten, hängt von der Organisation und vom Vorfall ab: Für Finanzunternehmen tritt DORA an die Stelle der Meldepflicht nach § 32 BSIG. Ein harmonisierter Meldeprozess deckt alle anwendbaren Pflichten ab.",
         "source": "NIS-2 Art. 23 + DORA Art. 19-20 + CRA Art. 14 + EU AI Act Art. 73",
         "priority": "hoch"
       },
@@ -3660,9 +3661,9 @@
         ],
         "compliance_coverage": [
           "NIS-2 Art. 23",
-          "DORA Art. 17-18",
+          "DORA Art. 19-20",
           "CRA Art. 14",
-          "EU AI Act Art. 62"
+          "EU AI Act Art. 73"
         ],
         "effort_reduction": "65%",
         "book_reference": {
@@ -3759,7 +3760,7 @@
         ],
         "compliance_coverage": [
           "NIS-2 Art. 21 §2d",
-          "DORA Art. 26-28",
+          "DORA Art. 28-30",
           "CRA Kap. III"
         ],
         "effort_reduction": "55%",
@@ -6031,7 +6032,7 @@
             "requirement_impact": "none",
             "control_impact": "none",
             "evidence_impact": "none",
-            "action_required": "Zieldatum in Roadmap übernehmen (siehe AIACT-090)",
+            "action_required": "Zieldatum in Roadmap übernehmen (siehe AIACT-900-OMNIBUS-FRIST)",
             "human_review_required": false,
             "deadline_ref": "FRIST-AIACT-900-HOCHRISIKO-ANHANG3"
           },
@@ -6041,7 +6042,7 @@
             "requirement_impact": "none",
             "control_impact": "none",
             "evidence_impact": "none",
-            "action_required": "Zieldatum in Roadmap übernehmen (siehe AIACT-090)",
+            "action_required": "Zieldatum in Roadmap übernehmen (siehe AIACT-900-OMNIBUS-FRIST)",
             "human_review_required": false,
             "deadline_ref": "FRIST-AIACT-900-HOCHRISIKO-ANHANG3"
           },
@@ -6125,9 +6126,9 @@
       "derived": "Selbst gesetztes Zieldatum. Im Kanon bewusst leer: Ein Zieldatum ist Zustand einer Organisation, nicht Inhalt des Modells. Es gehört in das Zustandsformat (2.2). Der Typ ist hier dokumentiert, damit das Zustandsformat darauf verweisen kann."
     },
     "_kanon_note": "Was hier nicht steht: Restlaufzeiten, Zieldaten, Verantwortliche und Erledigungsstatus. Diese Angaben beschreiben eine Organisation, nicht den Rechtsakt, und gehören in das Zustandsformat. Der Kanon nennt die Frist, nicht ihren Stand.",
-    "_cross_note": "Ein Vorfall kann mehrere Ketten gleichzeitig starten. Ein Angriff auf ein Finanzunternehmen mit Betroffenheit personenbezogener Daten löst KETTE-DORA-019, KETTE-NIS2-023 und FRIST-DSGVO-033 gleichzeitig aus, mit drei verschiedenen Adressaten und drei verschiedenen ersten Fristen: 4 Stunden, 24 Stunden, 72 Stunden. Maßgeblich ist die kürzeste. CROSS-INCIDENT-001 ist das Objekt, an dem diese Gleichzeitigkeit sichtbar wird.",
+    "_cross_note": "Ein Vorfall kann mehrere Ketten gleichzeitig starten. Jede läuft mit eigenem Adressaten und eigener Frist; die kürzeste bestimmt, womit zu beginnen ist. Beispiel Hersteller: Ist eine wichtige Einrichtung zugleich Hersteller eines Produkts mit digitalen Elementen und sind personenbezogene Daten betroffen, können KETTE-NIS2-023 (24 Stunden), KETTE-CRA-014-VORFALL (24 Stunden) und KETTE-DSGVO-033 (72 Stunden) nebeneinander laufen. Beispiel Finanzunternehmen: Hier laufen KETTE-DORA-019 (4 Stunden ab Einstufung, höchstens 24 Stunden ab Kenntnis) und bei betroffenen personenbezogenen Daten KETTE-DSGVO-033 (72 Stunden). KETTE-NIS2-023 läuft nicht, weil § 28 Abs. 6 Nr. 1 BSIG Finanzunternehmen von § 32 BSIG ausnimmt. CROSS-INCIDENT-001 bündelt die Ketten aus NIS-2, DORA, CRA und EU AI Act; die Meldung nach DSGVO führt DSGVO-033-MELDEPFLICHT.",
     "schema_version": "1.0",
-    "last_update": "2026-11-02",
+    "last_update": "2026-12-23",
     "events": {
       "kenntnis_sicherheitsvorfall": {
         "label": "Kenntnis von einem erheblichen Sicherheitsvorfall",
@@ -6307,9 +6308,9 @@
         "chain_id": "KETTE-NIS2-023",
         "position": 1,
         "lifecycle": "active",
-        "valid_from": "2025-01-01",
+        "valid_from": "2025-12-06",
         "source": "NIS-2 Art. 23 Abs. 4 Buchst. a; § 32 Abs. 1 Nr. 1 BSIG (gesetze-im-internet.de)",
-        "verified": "2026-11-02",
+        "verified": "2026-12-23",
         "trigger": {
           "event": "kenntnis_sicherheitsvorfall",
           "offset": {
@@ -6318,7 +6319,8 @@
           },
           "qualifier": "unverzüglich",
           "clock": "calendar"
-        }
+        },
+        "exemption": "Gilt nicht für Finanzunternehmen nach Art. 2 Abs. 2 DORA und gleichgestellte Unternehmen (§ 28 Abs. 6 Nr. 1 BSIG); für Finanzunternehmen gilt KETTE-DORA-019. Nach § 28 Abs. 7 BSIG gilt § 32 BSIG auch nicht für Betreiber kritischer Anlagen, soweit sie eine Anlage für solche Unternehmen betreiben."
       },
       {
         "deadline_id": "FRIST-NIS2-023b-MELDUNG",
@@ -6338,9 +6340,9 @@
         "chain_id": "KETTE-NIS2-023",
         "position": 2,
         "lifecycle": "active",
-        "valid_from": "2025-01-01",
+        "valid_from": "2025-12-06",
         "source": "NIS-2 Art. 23 Abs. 4 Buchst. b; § 32 Abs. 1 Nr. 2 BSIG",
-        "verified": "2026-11-02",
+        "verified": "2026-12-23",
         "trigger": {
           "event": "kenntnis_sicherheitsvorfall",
           "offset": {
@@ -6349,7 +6351,8 @@
           },
           "qualifier": "unverzüglich",
           "clock": "calendar"
-        }
+        },
+        "exemption": "Gilt nicht für Finanzunternehmen nach Art. 2 Abs. 2 DORA und gleichgestellte Unternehmen (§ 28 Abs. 6 Nr. 1 BSIG); für Finanzunternehmen gilt KETTE-DORA-019. Nach § 28 Abs. 7 BSIG gilt § 32 BSIG auch nicht für Betreiber kritischer Anlagen, soweit sie eine Anlage für solche Unternehmen betreiben."
       },
       {
         "deadline_id": "FRIST-NIS2-023c-ZWISCHENMELDUNG",
@@ -6369,16 +6372,17 @@
         "chain_id": "KETTE-NIS2-023",
         "position": 3,
         "lifecycle": "active",
-        "valid_from": "2025-01-01",
+        "valid_from": "2025-12-06",
         "source": "NIS-2 Art. 23 Abs. 4 Buchst. c; § 32 Abs. 1 Nr. 3 BSIG",
-        "verified": "2026-11-02",
+        "verified": "2026-12-23",
         "trigger": {
           "event": "ersuchen_behoerde",
           "offset": null,
           "qualifier": "unverzüglich",
           "clock": "calendar",
           "on_request": true
-        }
+        },
+        "exemption": "Gilt nicht für Finanzunternehmen nach Art. 2 Abs. 2 DORA und gleichgestellte Unternehmen (§ 28 Abs. 6 Nr. 1 BSIG); für Finanzunternehmen gilt KETTE-DORA-019. Nach § 28 Abs. 7 BSIG gilt § 32 BSIG auch nicht für Betreiber kritischer Anlagen, soweit sie eine Anlage für solche Unternehmen betreiben."
       },
       {
         "deadline_id": "FRIST-NIS2-023d-ABSCHLUSSMELDUNG",
@@ -6399,9 +6403,9 @@
         "chain_id": "KETTE-NIS2-023",
         "position": 4,
         "lifecycle": "active",
-        "valid_from": "2025-01-01",
+        "valid_from": "2025-12-06",
         "source": "NIS-2 Art. 23 Abs. 4 Buchst. d; § 32 Abs. 1 Nr. 4 BSIG",
-        "verified": "2026-11-02",
+        "verified": "2026-12-23",
         "trigger": {
           "event": "abgabe_meldung_nis2",
           "offset": {
@@ -6410,7 +6414,8 @@
           },
           "qualifier": null,
           "clock": "calendar"
-        }
+        },
+        "exemption": "Gilt nicht für Finanzunternehmen nach Art. 2 Abs. 2 DORA und gleichgestellte Unternehmen (§ 28 Abs. 6 Nr. 1 BSIG); für Finanzunternehmen gilt KETTE-DORA-019. Nach § 28 Abs. 7 BSIG gilt § 32 BSIG auch nicht für Betreiber kritischer Anlagen, soweit sie eine Anlage für solche Unternehmen betreiben."
       },
       {
         "deadline_id": "FRIST-NIS2-023e-FORTSCHRITTSMELDUNG",
@@ -6430,9 +6435,9 @@
         "chain_id": "KETTE-NIS2-023",
         "position": 4,
         "lifecycle": "active",
-        "valid_from": "2025-01-01",
+        "valid_from": "2025-12-06",
         "source": "§ 32 Abs. 2 BSIG",
-        "verified": "2026-11-02",
+        "verified": "2026-12-23",
         "trigger": {
           "event": "vorfall_dauert_an",
           "offset": {
@@ -6443,7 +6448,8 @@
           "clock": "calendar",
           "anchor_of": "abgabe_meldung_nis2"
         },
-        "alternative_to": "FRIST-NIS2-023d-ABSCHLUSSMELDUNG"
+        "alternative_to": "FRIST-NIS2-023d-ABSCHLUSSMELDUNG",
+        "exemption": "Gilt nicht für Finanzunternehmen nach Art. 2 Abs. 2 DORA und gleichgestellte Unternehmen (§ 28 Abs. 6 Nr. 1 BSIG); für Finanzunternehmen gilt KETTE-DORA-019. Nach § 28 Abs. 7 BSIG gilt § 32 BSIG auch nicht für Betreiber kritischer Anlagen, soweit sie eine Anlage für solche Unternehmen betreiben."
       },
       {
         "deadline_id": "FRIST-NIS2-900-REGISTRIERUNG",
@@ -6463,7 +6469,7 @@
         "chain_id": null,
         "position": null,
         "lifecycle": "active",
-        "valid_from": "2025-01-01",
+        "valid_from": "2025-12-06",
         "source": "§ 33 Abs. 1 BSIG (gesetze-im-internet.de)",
         "verified": "2026-11-02",
         "trigger": {
@@ -6493,7 +6499,7 @@
         "chain_id": null,
         "position": null,
         "lifecycle": "active",
-        "valid_from": "2025-01-01",
+        "valid_from": "2025-12-06",
         "source": "§ 33 Abs. 5 BSIG",
         "verified": "2026-11-02",
         "trigger": {
@@ -6525,9 +6531,9 @@
         "chain_id": null,
         "position": null,
         "lifecycle": "active",
-        "valid_from": "2025-01-01",
+        "valid_from": "2025-12-06",
         "source": "§ 39 Abs. 1 und 4 BSIG",
-        "verified": "2026-11-02",
+        "verified": "2026-12-23",
         "interval": {
           "every": 3,
           "unit": "years",
@@ -6543,7 +6549,7 @@
           "note": "Kein im Gesetz genanntes Datum. Wer hier ein Datum einsetzt, erfindet es."
         },
         "scope": "Betreiber kritischer Anlagen",
-        "exemption": "Nicht für nach § 5 Abs. 7 KRITIS-Dachgesetz benannte Betreiber (§ 39 Abs. 4 BSIG)."
+        "exemption": "Nicht für nach § 5 Abs. 7 KRITIS-Dachgesetz benannte Betreiber (§ 39 Abs. 4 BSIG) und nicht für Finanzunternehmen nach Art. 2 Abs. 2 DORA und gleichgestellte Unternehmen (§ 28 Abs. 6 Nr. 1 BSIG)."
       },
       {
         "deadline_id": "FRIST-DORA-019a-ERSTMELDUNG",
@@ -6801,7 +6807,8 @@
         "description": "Beschreibung mit Schweregrad und Auswirkungen, verfügbare Informationen zu böswilligen Akteuren sowie Details zu Sicherheitsupdates oder Korrekturmaßnahmen. Die Frist knüpft nicht an die Kenntnis und nicht an eine eigene Meldung, sondern an die Verfügbarkeit der Abhilfe.",
         "applies_to": [
           "CRA-002a-CVE",
-          "CRA-005-UPDATES"
+          "CRA-005-UPDATES",
+          "CROSS-INCIDENT-001"
         ],
         "recipient": "ENISA und zuständiges CSIRT über die Single Reporting Platform",
         "obligation": "Abschlussbericht",
@@ -6932,9 +6939,9 @@
         "chain_id": null,
         "position": null,
         "lifecycle": "active",
-        "valid_from": "2026-09-11",
+        "valid_from": "2027-12-11",
         "source": "CRA Art. 13 Abs. 8 (gesetze.legal)",
-        "verified": "2026-11-02",
+        "verified": "2026-12-23",
         "trigger": {
           "event": "inverkehrbringen",
           "offset": {
@@ -6955,7 +6962,7 @@
         "article": "Art. 71",
         "national_basis": null,
         "title": "Meldepflichten des CRA anwendbar seit 11.09.2026",
-        "description": "Seit diesem Tag laufen die Ketten aus Art. 14 und die Meldung erfolgt über die Single Reporting Platform der ENISA. Der früheste der drei CRA-Stichtage und der erste, der Fristen in Stunden auslöst.",
+        "description": "Seit diesem Tag laufen die Ketten aus Art. 14 und die Meldung erfolgt über die Single Reporting Platform der ENISA. Der zweite der drei CRA-Stichtage und der erste, der Fristen in Stunden auslöst. Vorher, seit dem 11.06.2026, gilt nur Kapitel IV (Art. 35 bis 51) zu den Konformitätsbewertungsstellen.",
         "applies_to": [
           "CRA-002a-CVE",
           "CRA-002c-CVD"
@@ -6967,7 +6974,7 @@
         "lifecycle": "active",
         "valid_from": "2024-11-20",
         "source": "VO (EU) 2024/2847 Art. 71 (cyber-regulierung.de)",
-        "verified": "2026-11-02",
+        "verified": "2026-12-23",
         "date": "2026-09-11",
         "status_at_release": "abgelaufen"
       },
@@ -7166,8 +7173,7 @@
         "description": "Unverzüglich und möglichst binnen 72 Stunden nach Bekanntwerden. Erfolgt die Meldung später, ist die Verzögerung zu begründen. Die älteste der hier geführten Meldefristen und das Muster, dem NIS-2, DORA und CRA folgen.",
         "applies_to": [
           "DSGVO-033-MELDEPFLICHT",
-          "DSGVO-032-SICHERHEIT",
-          "CROSS-INCIDENT-001"
+          "DSGVO-032-SICHERHEIT"
         ],
         "recipient": "Zuständige Datenschutzaufsichtsbehörde",
         "obligation": "Meldung nach Art. 33 Abs. 3",
@@ -7261,6 +7267,6 @@
       }
     ]
   },
-  "version": "3.0",
-  "released": "2026-11-29"
+  "version": "3.0.1",
+  "released": "2026-12-23"
 }

@@ -34,8 +34,8 @@ license: CC-BY-SA-4.0
 license-url: "https://creativecommons.org/licenses/by-sa/4.0/"
 # Referenzimplementierung (bam_api_local.py, bam_dashboard.html) steht
 # gesondert unter AGPL-3.0-or-later, siehe LICENSE im Repository-Root.
-version: "3.0"
-date-released: "2026-11-29"
+version: "3.0.1"
+date-released: "2026-12-23"
 # identifiers:
 #   - type: doi
 #     value: https://doi.org/10.5281/zenodo.22668762

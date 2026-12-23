@@ -74,9 +74,11 @@ kennt keine Zustandsdatei und wird es nie.
 ## 4. Zitierweise
 
 Ein bestimmter Modellstand wird als `BAM:<ID>@<VERSION>` referenziert,
-zum Beispiel `BAM:NIS2-023-MELDUNG@2.0`. Das erlaubt, sich auf den
-genauen Stand eines Objekts zu einem bestimmten Zeitpunkt zu beziehen,
-unabhängig davon, wie sich das Objekt später weiterentwickelt.
+zum Beispiel `BAM:NIS2-023-MELDUNG@2.0`. Eine dritte Stelle wie in
+`3.0.1` bezeichnet eine fachliche Korrektur ohne neue Objekte. Das
+erlaubt, sich auf den genauen Stand eines Objekts zu einem bestimmten
+Zeitpunkt zu beziehen, unabhängig davon, wie sich das Objekt später
+weiterentwickelt.
 
 Aufgelöst werden IDs unter `https://bam.brain-media.de/id/<BAM-ID>`,
 menschenlesbar als HTML und maschinenlesbar als JSON.

@@ -15,7 +15,7 @@
     "version": {
       "description": "Modellversion. Bezeichnet den Stand des Datenmodells und ist das, was zitiert wird. Release-Nummern des Repositorys (2.0.x) sind davon unabhaengig.",
       "type": "string",
-      "pattern": "^[0-9]+\\.[0-9]+$"
+      "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$"
     },
     "released": {
       "description": "Stand des Datenmodells als ISO-Datum.",

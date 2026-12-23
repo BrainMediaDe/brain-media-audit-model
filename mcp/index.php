@@ -7,14 +7,14 @@
  *
  * Schreibgeschützter MCP-Server für den Kanon von BAM Core.
  * Transport: Streamable HTTP, zustandslos, Antworten als JSON (kein SSE).
- * Endpunkt: https://bam.brain-media.de/mcp/
+ * Endpunkt: https://bam.brain-media.de/mcp
  */
 
 declare(strict_types=1);
 
 const SERVER_NAME    = 'bam-core';
 const SERVER_TITLE   = 'BAM Core (Brain-Media Audit Model)';
-const SERVER_VERSION = '1.1.0';
+const SERVER_VERSION = '1.1.1';
 const BASE_URL       = 'https://bam.brain-media.de';
 const PROTOCOLS      = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']; // Legacy: mit initialize
 const MODERN         = ['2026-07-28'];                                      // Modern: Version je Anfrage in _meta
@@ -49,7 +49,7 @@ if ($method === 'GET') {
     }
     header('Content-Type: text/plain; charset=utf-8');
     echo "BAM Core MCP-Server " . SERVER_VERSION . "\n"
-       . "Endpunkt für MCP-Clients (Streamable HTTP): " . BASE_URL . "/mcp/\n"
+       . "Endpunkt für MCP-Clients (Streamable HTTP): " . BASE_URL . "/mcp\n"
        . "Schreibgeschützt, ohne Anmeldung. Modellversion " . latestVersion() . ".\n"
        . "Doku: " . BASE_URL . "/mcp/README.md\n";
     exit;
@@ -286,7 +286,7 @@ function db(?string $version = null): array
     static $cache = [];
     $version ??= latestVersion();
     if (!isset($cache[$version])) {
-        if (!preg_match('/^\d+\.\d+$/', $version)) {
+        if (!preg_match('/^\d+\.\d+(\.\d+)?$/', $version)) {
             throw new InvalidArgumentException('Ungültige Version');
         }
         $f = __DIR__ . '/data/bam-' . $version . '.json';
@@ -309,7 +309,7 @@ function versions(): array
 {
     $v = [];
     foreach (glob(__DIR__ . '/data/bam-*.json') ?: [] as $f) {
-        if (preg_match('/bam-(\d+\.\d+)\.json$/', $f, $mm)) {
+        if (preg_match('/bam-(\d+\.\d+(?:\.\d+)?)\.json$/', $f, $mm)) {
             $v[] = $mm[1];
         }
     }

@@ -28,8 +28,8 @@ DATA = BASE / "mcp" / "data"
 def version_of(path: Path) -> str:
     db = json.loads(path.read_text(encoding="utf-8"))
     v = str(db.get("version") or "")
-    if not re.fullmatch(r"\d+\.\d+", v):
-        sys.exit(f"{path}: Feld 'version' fehlt oder hat kein Format X.Y")
+    if not re.fullmatch(r"\d+\.\d+(\.\d+)?", v):
+        sys.exit(f"{path}: Feld 'version' fehlt oder hat kein Format X.Y oder X.Y.Z")
     return v
 
 

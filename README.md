@@ -441,7 +441,7 @@ docker compose up
 Oder ganz ohne Datei:
 
 ```bash
-docker run -p 127.0.0.1:5000:5000 ghcr.io/brainmediade/bam-core:3.0
+docker run -p 127.0.0.1:5000:5000 ghcr.io/brainmediade/bam-core:3.2
 ```
 
 Danach ist das Dashboard unter `http://localhost:5000` erreichbar. Es
@@ -488,14 +488,14 @@ menschenlesbar und als JSON. Die Zusagen dazu stehen in
 
 ### Fuer KI-Assistenten: der MCP-Server (ab 3.2)
 
-Unter `https://bam.brain-media.de/mcp/` steht das Modell als
+Unter `https://bam.brain-media.de/mcp` steht das Modell als
 schreibgeschuetzter MCP-Server bereit, ohne Anmeldung. KI-Assistenten
 wie Claude fragen damit Anforderungen, Fristen, Meldeketten,
 ISO-27001-Zuordnungen und Aenderungsverfahren ab und erhalten jede
 Antwort mit BAM-ID, Modellversion und aufloesbarer Adresse.
 
 ```bash
-claude mcp add --transport http bam-core https://bam.brain-media.de/mcp/
+claude mcp add --transport http bam-core https://bam.brain-media.de/mcp
 ```
 
 In Claude im Browser oder in der App: Einstellungen, Konnektoren,

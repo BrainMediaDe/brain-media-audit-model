@@ -171,6 +171,17 @@ def anchor(text, old, new, label):
     return text.replace(old, new, 1)
 
 
+def leere_funktion(text, name):
+    """Ersetzt eine async function auf oberster Ebene durch eine leere."""
+    kopf = f"async function {name}() {{\n"
+    if text.count(kopf) != 1:
+        print(f"FEHLER: Funktion '{name}' nicht genau einmal gefunden.")
+        sys.exit(1)
+    a = text.index(kopf)
+    e = text.index("\n}\n", a) + 3
+    return text[:a] + f"async function {name}() {{}}\n" + text[e:]
+
+
 # ─────────────────────────────────────────────────────────────────────
 # Verankerte Ersetzungen
 # ─────────────────────────────────────────────────────────────────────
@@ -1168,6 +1179,11 @@ def main():
     html = anchor(html, OLD_CONFIG, NEW_CONFIG, "config")
     html = anchor(html, OLD_REQ, NEW_REQ, "req")
     html = anchor(html, OLD_INIT, NEW_INIT, "init")
+    # Die Zustands-API (ab 3.1) spricht mit einem Server. In der
+    # Einzeldatei sind beide Funktionen leer, damit das Versprechen
+    # "keine Netzanfrage" am Text pruefbar bleibt.
+    html = leere_funktion(html, "persistGaps")
+    html = leere_funktion(html, "initState")
 
     # ── Export ───────────────────────────────────────────────────────
     html = anchor(html, OLD_RUNEXPORT, NEW_RUNEXPORT, "runexport")
@@ -1187,6 +1203,12 @@ def main():
                       json.dumps(CHECK_QUESTIONS, ensure_ascii=False)))
     html = anchor(html, "\ninit();\n</script>",
                   extra + "\ninit();\n</script>", "init-aufruf")
+
+    for verboten in ("fetch(", "XMLHttpRequest", "const API_BASE"):
+        if verboten in html:
+            print(f"FEHLER: '{verboten}' steht noch in der Einzeldatei, "
+                  "sie waere nicht autark.")
+            sys.exit(1)
 
     out = Path(args.out)
     out.write_text(html, encoding="utf-8")

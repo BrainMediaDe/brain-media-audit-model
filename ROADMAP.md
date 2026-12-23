@@ -12,7 +12,7 @@ aus, die Nachweispflichten nach dem neugefassten BSIG bis Ende 2028.
 Was in dieser Liste oben steht, steht dort, weil ein Gesetz es dorthin
 gestellt hat.
 
-Stand: Modellversion 3.0. Die Releases 2.0.5, 2.0.6 und die
+Stand: Modellversion 3.0.1 (Release 3.2.1). Die Releases 2.0.5, 2.0.6 und die
 Modellversion 2.1 wurden gebaut, aber nie ausgeliefert; ihre Inhalte
 stecken in 3.0. Der letzte veröffentlichte Stand war 2.0.4.
 
@@ -377,7 +377,7 @@ Kanon, denn beides beschreibt eine Organisation.
   "Mitwirken".
 - ~~**MCP-Server.**~~ Erledigt in Release 3.2.0: schreibgeschützter
   Zugriff auf Anforderungen, Fristen, Zuordnungen und Änderungsverfahren
-  unter `https://bam.brain-media.de/mcp/`. Offen bleibt Change-Impact
+  unter `https://bam.brain-media.de/mcp`. Offen bleibt Change-Impact
   als eigenes Werkzeug, sobald Compliance Delta maschinenlesbar vorliegt.
 - **OpenAPI-Spezifikation.** Sinnvoll erst, wenn die schreibende API
   für den Zustand steht. Das Zustandsformat aus 3.0 beschreibt, was
